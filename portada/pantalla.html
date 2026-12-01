@@ -565,6 +565,7 @@
           ytEspera = null;
           // sin error pero sin sonar: el navegador pide un toque para el sonido
           var st = yt.getPlayerState ? yt.getPlayerState() : -1;
+          if (window.PlayBarApp && st !== 1 && st !== 3) { ytCodigo = "sin sonar"; listo(false); return; }
           if (st === 5 || st === -1 || st === 2) ver("capa-sonido", true);
           listo(true);
         }, 15000);
@@ -662,6 +663,29 @@
 
   window.PBGO_medios = medios;  // para revisar desde la consola del navegador
 
+  // La canción falló a la mitad: se vuelve a cargar UNA vez y sigue desde donde iba. Solo si
+  // vuelve a fallar se pasa a la siguiente.
+  var pausaSistema = false, reintentada = -1;
+  async function fallaVideo(el) {
+    var token = M.token, it = M.actual, pos = el.currentTime || 0;
+    var detalle = (el.error ? el.error.code + " " + (el.error.message || "") : "").slice(0, 120);
+    api.reporte("falló " + (it && it.video_id) + " en " + Math.round(pos) + " s: " + detalle +
+                (reintentada === token ? " (otra vez: se cambia)" : " (se reintenta)"));
+    if (!it || M.espejo || reintentada === token) { motor.alError(token, "video"); return; }
+    reintentada = token;
+    delete listos[it.video_id];
+    await esperar(1000);
+    var d = await preparar(it, !M.relleno);
+    if (token !== M.token || el !== video) return;
+    if (!d || !d.listo || !(await cargarVideo(d.get, el))) {
+      if (token === M.token) motor.alError(token, "video");
+      return;
+    }
+    if (token !== M.token || el !== video) return;
+    try { if (pos > 1) el.currentTime = pos; } catch (e) {}
+    if (!M.pausado) intentarSonar(el.play());
+  }
+
   videos.forEach(function (el) {
     el.addEventListener("ended", function () {
       if (el === video && medios.modo === "video") {
@@ -671,10 +695,28 @@
       }
     });
     el.addEventListener("error", function () {
-      if (el === video && medios.modo === "video" && el.getAttribute("src")) motor.alError(M.token, "video");
+      if (el === video && medios.modo === "video" && el.getAttribute("src")) fallaVideo(el);
       else if (el === pre.el) pre = { id: null, el: null };  // la precarga falló: se carga al ponerla
     });
-    el.addEventListener("playing", function () { if (el === video) ver("capa-sonido", false); });
+    el.addEventListener("playing", function () {
+      if (el !== video) return;
+      ver("capa-sonido", false);
+      if (pausaSistema && M.pausado) { M.pausado = false; pintar(); }  // el celular la reanudó
+      pausaSistema = false;
+    });
+    // App del celular: si la pausa el propio celular (llamada, nota de voz, otra app con sonido)
+    // queda EN PAUSA. Antes se tomaba como "no avanza" y al rato pasaba a otra canción.
+    el.addEventListener("pause", function () {
+      if (!window.PlayBarApp) return;
+      var token = M.token;
+      setTimeout(function () {
+        if (el !== video || token !== M.token || medios.modo !== "video" || M.espejo || M.inactivo) return;
+        if (!el.paused || el.ended || el.error || M.pausado || M.ocupado || !M.actual) return;
+        M.pausado = true; pausaSistema = true;
+        api.reporte("el celular pausó la canción (otra app o llamada) en " + Math.round(el.currentTime) + " s");
+        pintar();
+      }, 1500);
+    });
   });
 
   // ------------------------------------------------------------------ el motor
@@ -856,6 +898,19 @@
     ponerRelleno: async function () {
       M.ocupado = true;
       try {
+        // Una que ya esté en la nube: entra de una. Así no se ven pasar varias canciones que no
+        // suenan. Las que no están quedan encargadas para después.
+        for (var k = 0; k < 8; k++) {
+          var lista = M.proxRelleno && M.recientes.indexOf(M.proxRelleno.video_id) < 0 ? M.proxRelleno
+            : await motor.elegirRelleno();
+          M.proxRelleno = null;
+          if (!lista) break;
+          var d = await preparar(lista, false);
+          if (!d || !d.activo) { M.proxRelleno = lista; break; }  // sin red o sin nube: como siempre
+          if (!d.listo) { recordar(lista.video_id); continue; }
+          var bien = await motor.reproducir(lista, true);
+          if (bien === true || bien === null) return;
+        }
         for (var n = 0; n < 3; n++) {
           var item = M.proxRelleno && M.recientes.indexOf(M.proxRelleno.video_id) < 0 ? M.proxRelleno
             : await motor.elegirRelleno();
@@ -914,6 +969,7 @@
       candado(async function () {
         if (token !== M.token || !M.actual) return;
         console.log("❌ Error de reproducción: " + mensaje);
+        api.reporte("se cambia «" + (M.actual.titulo || "").slice(0, 60) + "»: " + mensaje);
         var it = M.actual;
         if (it.fila !== null) await motor.marcar(it.fila, E_ERROR, E_ERROR);
         M.previo = null; M.actual = null; M.relleno = false; M.token += 1;
