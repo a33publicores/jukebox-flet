@@ -132,7 +132,9 @@ class Descargador:
         self._lock = threading.Lock()
         # Las que están en la nube se guardan en el TV por adelantado (de a una, en segundo
         # plano): así entran al instante y sin pausa, en vez de esperar a que cargue de internet.
-        self._por_guardar = queue.Queue()
+        # (prioridad, orden, canción): 0 = la que suena después (primero), 1 = las demás
+        self._por_guardar = queue.PriorityQueue()
+        self._orden_guardar = 0
         self._guardando = set()
         self._sonando = ""  # la que suena directo de la nube (no se baja a la vez: no se corta)
         threading.Thread(target=self.revisar_cache, daemon=True).start()
@@ -189,12 +191,16 @@ class Descargador:
             self.guardar_luego(video_id)
         return url
 
-    def guardar_luego(self, video_id):
-        if (self.nube is None or video_id in self.livianos or video_id in self._guardando
-                or self._ruta_directa(video_id)):
+    def guardar_luego(self, video_id, urgente=False):
+        """Anota la canción para guardarla en el TV. `urgente`: es la que suena después de la
+        actual; pasa delante de todas las demás para que entre al instante, sin esperar."""
+        if (self.nube is None or video_id in self.livianos or self._ruta_directa(video_id)):
+            return
+        if video_id in self._guardando and not urgente:
             return
         self._guardando.add(video_id)
-        self._por_guardar.put(video_id)
+        self._orden_guardar += 1
+        self._por_guardar.put((0 if urgente else 1, self._orden_guardar, video_id))
 
     def marcar_uso(self, ruta):
         """La que empieza a sonar (la llama la pantalla)."""
@@ -203,7 +209,7 @@ class Descargador:
 
     def _guardar_en_orden(self):
         while True:
-            vid = self._por_guardar.get()
+            _prio, _orden, vid = self._por_guardar.get()
             try:
                 if self._ruta_directa(vid) or f"/v/{self._archivo_nube(vid)}" in self._sonando:
                     continue  # ya está, o está sonando de internet (bajarla a la vez la cortaría)

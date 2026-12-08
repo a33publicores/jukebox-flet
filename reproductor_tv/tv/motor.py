@@ -1067,6 +1067,10 @@ class Motor:
             return
         it = self._proxima(snap if snap is not None else self.snap)
         ruta = self.desc.ruta(it.video_id) if it is not None else None
+        if it is not None and ruta and str(ruta).startswith("http") and hasattr(self.desc, "guardar_luego"):
+            # la que sigue todavía es solo un enlace de internet: se guarda primero en el TV
+            # (antes que las demás) para que al terminar la actual entre sin esperar
+            self.desc.guardar_luego(it.video_id, urgente=True)
         try:
             await self.ui.preparar_siguiente(ruta)
         except Exception as ex:
