@@ -325,7 +325,7 @@
     pool: [], tPool: 0, genPrevios: null, proxRelleno: null,
     bloqueado: false, plan: null, tPlan: 0,
     inactivo: false, espejo: false, espejoVid: "",
-    pub: null, tPub: 0, error: "", desde: null
+    pub: null, tPub: 0, error: "", desde: null, saltando: false
   };
 
   window.PBGO = M;  // para revisar desde la consola del navegador
@@ -755,7 +755,7 @@
     // una aleatoria escogida desde ya. Se deja cargada en el otro reproductor.
     dejarListaLaSiguiente: async function (snap) {
       if (!M.actual || medios.modo !== "video" || M.bloqueado || M.espejo) return;
-      if (medios.pos() < 3) return;  // primero que arranque bien la que suena
+      if (video.readyState < 3 && medios.pos() < 1) return;  // primero que arranque la que suena
       var omitir = omitidas();
       if (M.actual.fila !== null) omitir[M.actual.fila] = 1;
       var cola = colaDe(snap).filter(function (i) { return !omitir[i.fila] && !enEspera(i.video_id); });
@@ -895,6 +895,17 @@
       return { fila: null, titulo: it.titulo, canal: it.canal, video_id: it.video_id };
     },
 
+    // Una aleatoria que ya se sabe que está en la nube (no hay que preguntar: entra al instante).
+    elegirListo: function () {
+      var ronda = rondaDe();
+      var ya = M.pool.filter(function (i) {
+        return listos[i.video_id] && !ronda[i.video_id] && M.recientes.indexOf(i.video_id) < 0;
+      });
+      if (!ya.length) return null;
+      var it = ya[Math.floor(Math.random() * ya.length)];
+      return { fila: null, titulo: it.titulo, canal: it.canal, video_id: it.video_id };
+    },
+
     ponerRelleno: async function () {
       M.ocupado = true;
       try {
@@ -902,7 +913,7 @@
         // suenan. Las que no están quedan encargadas para después.
         for (var k = 0; k < 8; k++) {
           var lista = M.proxRelleno && M.recientes.indexOf(M.proxRelleno.video_id) < 0 ? M.proxRelleno
-            : await motor.elegirRelleno();
+            : (k < 4 ? motor.elegirListo() : null) || await motor.elegirRelleno();
           M.proxRelleno = null;
           if (!lista) break;
           var d = await preparar(lista, false);
@@ -935,6 +946,10 @@
       if (token !== M.token) return true;  // otra canción ya tomó su lugar
       if (ok !== true) { M.actual = null; M.relleno = false; return ok; }
       ver("pausa", false);
+      M.saltando = false;
+      setTimeout(function () {  // deja lista la siguiente sin esperar la próxima lectura
+        if (token === M.token && M.snap) motor.dejarListaLaSiguiente(M.snap).catch(function () {});
+      }, 1500);
       console.log("▶️ " + (relleno ? "(relleno) " : "") + item.titulo);
       pintar();
       yaSono(item.video_id);
@@ -985,6 +1000,7 @@
       M.ultimoCid = cid;
       var edad = ahora() / 1000 - (parseInt(String(cid).split("-")[0], 10) || ahora() / 1000);
       var cambio = false;
+      if (edad <= COMANDO_MAX_EDAD && c.comando === "siguiente") motor.callarYa();
       if (edad <= COMANDO_MAX_EDAD) cambio = await motor.ejecutarCmd(c.comando || "");
       M.ack = cid;
       return cambio;
@@ -992,8 +1008,22 @@
 
     ejecutar: function (cmd) {
       if (M.inactivo || M.espejo) return;
-      if (cmd === "pausar" || cmd === "reanudar") motor.ejecutarCmd(cmd).then(pintar);
-      else candado(function () { return motor.ejecutarCmd(cmd); }).then(pintar);
+      if (cmd === "pausar" || cmd === "reanudar") { motor.ejecutarCmd(cmd).then(pintar); return; }
+      if (cmd === "siguiente") {
+        if (M.saltando) return;  // ya se está cambiando: un toque de más no se salta otra canción
+        M.saltando = true;
+        motor.callarYa();
+      }
+      candado(function () { return motor.ejecutarCmd(cmd); })
+        .then(pintar, function () {})
+        .then(function () { if (cmd === "siguiente") M.saltando = false; });
+    },
+
+    // Al pasar de canción, la que no gustó se calla de una (la siguiente entra apenas esté).
+    callarYa: function () {
+      if (!M.actual) return;
+      try { if (medios.modo === "video") video.pause(); else if (medios.modo === "yt" && yt) yt.pauseVideo(); } catch (e) {}
+      pintarEstado("Cambiando de canción…");
     },
 
     ejecutarCmd: async function (cmd) {
