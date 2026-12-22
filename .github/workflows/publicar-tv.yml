@@ -1,0 +1,53 @@
+name: Publicar TV
+
+# Se ejecuta a mano desde GitHub (Actions > Publicar TV > Run workflow).
+# Crea la versión tv-vX.Y.Z (pre-release) con tv_codigo.zip, igual que publicar_tv.py.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión del TV, por ejemplo 0.2.27 (debe coincidir con tv/version.py de la rama)"
+        required: true
+      notas:
+        description: "Qué cambió (una línea)"
+        required: false
+        default: "-"
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Revisar versión, armar el zip y publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          NOTAS: ${{ inputs.notas }}
+        run: |
+          cd reproductor_tv
+          python - <<'PY'
+          import os, re, sys, zipfile
+          from pathlib import Path
+          sys.path.insert(0, ".")
+          v = os.environ["VERSION"]
+          if not re.fullmatch(r"\d+\.\d+\.\d+", v):
+              sys.exit("versión inválida: " + v)
+          actual = re.search(r'^VERSION\s*=\s*"([^"]+)"', Path("tv/version.py").read_text("utf-8"), re.M).group(1)
+          if actual != v:
+              sys.exit(f"tv/version.py dice {actual}, no {v}")
+          from tv.actualizador_tv import revisar_zip
+          Path("salida_apk").mkdir(exist_ok=True)
+          with zipfile.ZipFile("salida_apk/tv_codigo.zip", "w", zipfile.ZIP_DEFLATED) as z:
+              for p in sorted(Path("tv").rglob("*.py")):
+                  if "__pycache__" not in p.parts:
+                      z.write(p, p.as_posix())
+          revisar_zip(Path("salida_apk/tv_codigo.zip").read_bytes(), v)
+          print("zip revisado")
+          PY
+          gh release create "tv-v${VERSION}" salida_apk/tv_codigo.zip --target "${GITHUB_SHA}" --prerelease --title "PlayBar GO TV ${VERSION}" --notes "${NOTAS:--}"
