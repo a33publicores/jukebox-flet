@@ -31,7 +31,8 @@ INTERVALO = 4.0        # segundos entre lecturas de la hoja (cuota: 60 lecturas/
 LATIDO = 15.0          # segundos entre latidos al panel admin
 ESPEJO_DESFASE_SEG = 3.0  # televisor espejo: si va más de 3 s corrido del principal, se empareja
 PRECARGA = 3           # canciones pedidas por delante que se descargan
-RELLENO_LISTOS = 3     # aleatorias ya descargadas por adelantado (cambiar seguido sin esperar)
+RELLENO_LISTOS = 6     # aleatorias ya descargadas por adelantado (pasar varias seguidas sin esperar)
+RELLENO_PARALELO = 2   # cuántas se descargan a la vez al reponer la reserva
 RECIENTES = 15         # relleno: no repetir las últimas N
 COMANDO_MAX_EDAD = 120  # ignorar comandos más viejos (p. ej. de antes de reiniciar)
 # False (por defecto): la canción pedida queda de SIGUIENTE y espera a que termine la
@@ -591,7 +592,8 @@ class Motor:
 
     def _evitar(self):
         """Lo que no debe salir de nuevo: lo que sonó hace poco y lo que ya está en espera."""
-        return list(self.recientes) + [i.video_id for i in self._rellenos]
+        return (list(self.recientes) + [i.video_id for i in self._rellenos]
+                + list(getattr(self, "_rellenos_pend", ())))
 
     def _revisar_volumen(self):
         """El volumen del bar que pone el admin en su panel."""
@@ -610,20 +612,44 @@ class Motor:
 
     async def _preparar_relleno(self):
         """Mientras suena una canción, deja elegidas y descargadas las próximas aleatorias
-        (RELLENO_LISTOS): así se puede cambiar varias veces seguidas sin esperar descargas."""
+        (RELLENO_LISTOS): así se puede cambiar varias veces seguidas sin esperar descargas.
+        Se bajan de a RELLENO_PARALELO a la vez para reponer la reserva más rápido."""
         intentos = 0
-        while len(self._rellenos) < RELLENO_LISTOS and intentos < RELLENO_LISTOS * 2:
-            intentos += 1
-            try:
-                item = await self._elegir_relleno()
-                if item is None:
+        self._rellenos_pend = []
+        try:
+            while len(self._rellenos) < RELLENO_LISTOS and intentos < RELLENO_LISTOS * 2:
+                lote = []
+                faltan = RELLENO_LISTOS - len(self._rellenos)
+                while len(lote) < min(RELLENO_PARALELO, faltan) and intentos < RELLENO_LISTOS * 2:
+                    intentos += 1
+                    try:
+                        item = await self._elegir_relleno()
+                    except Exception as ex:
+                        print(f"⚠️ No se pudo elegir un aleatorio: {ex}")
+                        continue
+                    if item is None:
+                        break
+                    if item.video_id in self._evitar():
+                        continue  # el historial es corto: no hay más canciones distintas
+                    lote.append(item)
+                    self._rellenos_pend.append(item.video_id)
+                if not lote:
                     return
-                if item.video_id in self._evitar():
-                    continue  # el historial es corto: no hay más canciones distintas
-                await self._descargar(item.video_id, item)
-                self._rellenos.append(item)
-            except Exception as ex:
-                print(f"⚠️ No se pudo preparar un aleatorio: {ex}")
+
+                async def _bajar(it):
+                    try:
+                        await self._descargar(it.video_id, it)
+                        return it
+                    except Exception as ex:
+                        print(f"⚠️ No se pudo preparar un aleatorio: {ex}")
+                        return None
+
+                for it in await asyncio.gather(*(_bajar(i) for i in lote)):
+                    if it is not None:
+                        self._rellenos.append(it)
+                self._rellenos_pend = []
+        finally:
+            self._rellenos_pend = []
 
     async def _relleno_guardado(self, intentos=15):
         """Una aleatoria que YA está guardada en el equipo (para cuando cambian muy rápido)."""
