@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Instalar lo que usa la revisión del zip
+        run: pip install requests
       - name: Revisar versión, armar el zip y publicar
         env:
           GH_TOKEN: ${{ github.token }}
