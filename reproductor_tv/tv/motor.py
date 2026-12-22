@@ -31,7 +31,8 @@ INTERVALO = 4.0        # segundos entre lecturas de la hoja (cuota: 60 lecturas/
 LATIDO = 15.0          # segundos entre latidos al panel admin
 ESPEJO_DESFASE_SEG = 3.0  # televisor espejo: si va más de 3 s corrido del principal, se empareja
 PRECARGA = 3           # canciones pedidas por delante que se descargan
-RELLENO_LISTOS = 3     # aleatorias ya descargadas por adelantado (cambiar seguido sin esperar)
+RELLENO_LISTOS = 8     # aleatorias ya resueltas por adelantado (pasar varias seguidas sin esperar)
+RELLENO_GUARDAR = 2    # de ellas, cuántas se guardan ya en el TV (las demás solo dejan su enlace listo)
 RECIENTES = 15         # relleno: no repetir las últimas N
 COMANDO_MAX_EDAD = 120  # ignorar comandos más viejos (p. ej. de antes de reiniciar)
 # False (por defecto): la canción pedida queda de SIGUIENTE y espera a que termine la
@@ -272,6 +273,7 @@ class Motor:
         self._rellenos = []  # próximas aleatorias, elegidas y descargadas por adelantado (en orden)
         self._marcas = set()      # escrituras a la API en segundo plano
         self._preparando_relleno = False
+        self._gastadas = 0  # aleatorias listas que ya se usaron (para reponerlas sin esperar)
         self._ultimo_cid = None
         # Un solo reproductor activo por bar (como Spotify): si el bar se abre en otro
         # equipo, este se detiene y muestra "Usar aquí".
@@ -592,12 +594,13 @@ class Motor:
         from tv.generos import artistas
         return artistas(((self.snap.control if self.snap else {}) or {}).get("generos", ""))
 
-    async def _elegir_relleno(self):
+    async def _elegir_relleno(self, extra=()):
         gen, art = self._generos(), self._artistas()
+        evitar = self._evitar() + list(extra)
         try:
-            return await asyncio.to_thread(self.backend.elegir_relleno, self._evitar(), gen, art)
+            return await asyncio.to_thread(self.backend.elegir_relleno, evitar, gen, art)
         except TypeError:  # respaldo para un backend sin filtro de géneros
-            return await asyncio.to_thread(self.backend.elegir_relleno, self._evitar())
+            return await asyncio.to_thread(self.backend.elegir_relleno, evitar)
 
     def _evitar(self):
         """Lo que no debe salir de nuevo: lo que sonó hace poco y lo que ya está en espera."""
@@ -619,23 +622,43 @@ class Motor:
             self._gen_previos = gen
 
     async def _preparar_relleno(self):
-        """Mientras suena una canción, deja elegidas y descargadas las próximas aleatorias
-        (RELLENO_LISTOS): así se puede cambiar varias veces seguidas sin esperar descargas."""
-        intentos, lenta = 0, None
-        while len(self._rellenos) < RELLENO_LISTOS and intentos < RELLENO_LISTOS * 4:
-            intentos += 1
-            try:
-                item = await self._elegir_relleno()
+        """Mientras suena una canción, deja resueltas las próximas aleatorias (RELLENO_LISTOS):
+        así se puede pasar varias seguidas sin esperar. Se escogen una tras otra (es instantáneo)
+        y se resuelven TODAS A LA VEZ (cada una pide su enlace a la nube: en serie tardaba varios
+        segundos por canción y al pasar 3 seguidas se agotaban)."""
+        lenta = None
+        for _ronda in range(3):
+            falta = RELLENO_LISTOS - len(self._rellenos)
+            if falta <= 0:
+                break
+            candidatas = []
+            for _ in range(falta + 2):
+                try:
+                    item = await self._elegir_relleno(extra=[c.video_id for c in candidatas])
+                except Exception as ex:
+                    print(f"⚠️ No se pudo preparar un aleatorio: {ex}")
+                    break
                 if item is None:
-                    return
-                if item.video_id in self._evitar():
+                    break
+                if item.video_id in self._evitar() or any(c.video_id == item.video_id for c in candidatas):
                     continue  # el historial es corto: no hay más canciones distintas
-                if await self._rapida(item):
-                    self._rellenos.append(item)
+                candidatas.append(item)
+            if not candidatas:
+                break
+            ya = len(self._rellenos)
+            res = await asyncio.gather(
+                *(self._rapida(c, guardar=(ya + n) < RELLENO_GUARDAR) for n, c in enumerate(candidatas)),
+                return_exceptions=True)
+            for c, r in zip(candidatas, res):
+                if isinstance(r, Exception):
+                    print(f"⚠️ No se pudo preparar un aleatorio: {r}")
+                elif r:
+                    if len(self._rellenos) < RELLENO_LISTOS and c.video_id not in self._evitar():
+                        self._rellenos.append(c)
                 elif lenta is None:
-                    lenta = item  # hay que bajarla de YouTube (lento): solo si no hay otra
-            except Exception as ex:
-                print(f"⚠️ No se pudo preparar un aleatorio: {ex}")
+                    lenta = c  # hay que bajarla de YouTube (lento): solo si no hay otra
+            if len(self._rellenos) >= RELLENO_LISTOS:
+                break
         if not self._rellenos and lenta is not None:
             try:
                 await self._descargar(lenta.video_id, lenta)
@@ -643,12 +666,17 @@ class Motor:
             except Exception as ex:
                 print(f"⚠️ No se pudo preparar un aleatorio: {ex}")
 
-    async def _rapida(self, item):
-        """Ruta si la canción está guardada en el TV o en la nube (suena ya); si no, None."""
+    async def _rapida(self, item, guardar=True):
+        """Ruta si la canción está guardada en el TV o en la nube (suena ya); si no, None.
+        `guardar`: además se anota para guardarla en el TV (si no, solo se deja listo su enlace)."""
         if not hasattr(self.desc, "rapido"):
             return self.desc.ruta(item.video_id)
         try:
-            return await asyncio.wait_for(asyncio.to_thread(self.desc.rapido, item.video_id), 10)
+            try:
+                return await asyncio.wait_for(
+                    asyncio.to_thread(self.desc.rapido, item.video_id, guardar), 10)
+            except TypeError:  # un descargador sin ese parámetro
+                return await asyncio.wait_for(asyncio.to_thread(self.desc.rapido, item.video_id), 10)
         except Exception:
             return None
 
@@ -669,6 +697,7 @@ class Motor:
             # 1) las que ya quedaron listas mientras sonaba la anterior: entran al instante
             while self._rellenos:
                 sig = self._rellenos.pop(0)
+                self._gastadas += 1  # el grupo bajó: se repone enseguida
                 if sig.video_id not in self.recientes and self.desc.ruta(sig.video_id):
                     await self._reproducir(sig, self.desc.ruta(sig.video_id), relleno=True)
                     return
@@ -680,16 +709,21 @@ class Motor:
             if solo_listas:
                 return
             # 3) una que esté en la nube (entra en un par de segundos)
-            for _ in range(6):
-                item = await self._elegir_relleno()
-                if item is None:
+            for _ in range(2):
+                cand = []
+                for _n in range(4):
+                    item = await self._elegir_relleno(extra=[c.video_id for c in cand])
+                    if item is None:
+                        break
+                    if item.video_id not in self.recientes and not any(c.video_id == item.video_id for c in cand):
+                        cand.append(item)
+                if not cand:
                     break
-                if item.video_id in self.recientes:
-                    continue
-                ruta = await self._rapida(item)
-                if ruta:
-                    await self._reproducir(item, ruta, relleno=True)
-                    return
+                res = await asyncio.gather(*(self._rapida(c) for c in cand), return_exceptions=True)
+                for c, r in zip(cand, res):
+                    if r and not isinstance(r, Exception):
+                        await self._reproducir(c, r, relleno=True)
+                        return
             # 4) ninguna en la nube: se baja de YouTube
             for _ in range(3):
                 item = await self._elegir_relleno()
@@ -1033,10 +1067,13 @@ class Motor:
             self._preparando_relleno = True
 
             async def _prep():
+                antes = self._gastadas
                 try:
                     await self._preparar_relleno()
                 finally:
                     self._preparando_relleno = False
+                if self._gastadas != antes and self.snap is not None:
+                    self._precargar(self.snap)  # pasaron canciones mientras tanto: se repone ya
 
             t = asyncio.ensure_future(_prep())
             self._marcas.add(t)

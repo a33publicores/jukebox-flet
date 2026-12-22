@@ -180,14 +180,14 @@ class Descargador:
             self._enlaces[video_id] = (url, time.time() + ENLACE_VALE_SEG)
         return url
 
-    def rapido(self, video_id):
+    def rapido(self, video_id, guardar=True):
         """Lo que suena YA, sin bajar de YouTube: la canción guardada en el TV o su dirección
         en la nube (y entonces se deja guardando en el TV para la próxima). None si no está."""
         ya = self.ruta(video_id)
         if ya and not str(ya).startswith("http"):
             return ya
         url = ya or self.enlace_nube(video_id)
-        if url:
+        if url and guardar:
             self.guardar_luego(video_id)
         return url
 
