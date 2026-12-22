@@ -1,0 +1,57 @@
+name: Publicar PC
+
+# Se ejecuta a mano desde GitHub (Actions > Publicar PC > Run workflow).
+# Arma el instalador de Windows con el código de la rama y publica la versión vX.Y.Z
+# (release normal, que es la que el reproductor del PC consulta como "la última").
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión del PC, por ejemplo 1.1.40 (debe coincidir con reproductor/version.py de la rama)"
+        required: true
+      notas:
+        description: "Qué cambió (una línea). Para obligar la actualización escribe [obligatoria] en la línea siguiente"
+        required: false
+        default: "-"
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Revisar que la versión coincida
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          VERSION="${VERSION#v}"
+          ACTUAL=$(python -c "import re;print(re.search(r'VERSION = \"([^\"]+)\"', open('reproductor/version.py', encoding='utf-8').read()).group(1))")
+          echo "En la rama: $ACTUAL · pedida: $VERSION"
+          if [ "$ACTUAL" != "$VERSION" ]; then
+            echo "La versión pedida no coincide con reproductor/version.py"; exit 1
+          fi
+      - name: Armar el programa y el instalador
+        run: python construir_exe.py
+      - name: Publicar la versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          NOTAS: ${{ inputs.notas }}
+        run: |
+          VERSION="${VERSION#v}"
+          ARCHIVO="instalador/Output/PlayBarGO_Reproductor_Setup.exe"
+          ls -l "$ARCHIVO"
+          printf '%s\n' "$NOTAS" > notas.txt
+          gh release create "v${VERSION}" "$ARCHIVO" \
+            --title "PlayBar GO Reproductor ${VERSION}" \
+            --notes-file notas.txt \
+            --target "${GITHUB_SHA}" \
+            --latest
