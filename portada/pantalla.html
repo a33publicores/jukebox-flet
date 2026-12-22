@@ -325,7 +325,7 @@
     pool: [], tPool: 0, genPrevios: null, proxRelleno: null,
     bloqueado: false, plan: null, tPlan: 0,
     inactivo: false, espejo: false, espejoVid: "",
-    pub: null, tPub: 0, error: "", desde: null
+    pub: null, tPub: 0, error: "", desde: null, saltando: false
   };
 
   window.PBGO = M;  // para revisar desde la consola del navegador
@@ -565,6 +565,7 @@
           ytEspera = null;
           // sin error pero sin sonar: el navegador pide un toque para el sonido
           var st = yt.getPlayerState ? yt.getPlayerState() : -1;
+          if (window.PlayBarApp && st !== 1 && st !== 3) { ytCodigo = "sin sonar"; listo(false); return; }
           if (st === 5 || st === -1 || st === 2) ver("capa-sonido", true);
           listo(true);
         }, 15000);
@@ -662,6 +663,29 @@
 
   window.PBGO_medios = medios;  // para revisar desde la consola del navegador
 
+  // La canción falló a la mitad: se vuelve a cargar UNA vez y sigue desde donde iba. Solo si
+  // vuelve a fallar se pasa a la siguiente.
+  var pausaSistema = false, reintentada = -1;
+  async function fallaVideo(el) {
+    var token = M.token, it = M.actual, pos = el.currentTime || 0;
+    var detalle = (el.error ? el.error.code + " " + (el.error.message || "") : "").slice(0, 120);
+    api.reporte("falló " + (it && it.video_id) + " en " + Math.round(pos) + " s: " + detalle +
+                (reintentada === token ? " (otra vez: se cambia)" : " (se reintenta)"));
+    if (!it || M.espejo || reintentada === token) { motor.alError(token, "video"); return; }
+    reintentada = token;
+    delete listos[it.video_id];
+    await esperar(1000);
+    var d = await preparar(it, !M.relleno);
+    if (token !== M.token || el !== video) return;
+    if (!d || !d.listo || !(await cargarVideo(d.get, el))) {
+      if (token === M.token) motor.alError(token, "video");
+      return;
+    }
+    if (token !== M.token || el !== video) return;
+    try { if (pos > 1) el.currentTime = pos; } catch (e) {}
+    if (!M.pausado) intentarSonar(el.play());
+  }
+
   videos.forEach(function (el) {
     el.addEventListener("ended", function () {
       if (el === video && medios.modo === "video") {
@@ -671,10 +695,28 @@
       }
     });
     el.addEventListener("error", function () {
-      if (el === video && medios.modo === "video" && el.getAttribute("src")) motor.alError(M.token, "video");
+      if (el === video && medios.modo === "video" && el.getAttribute("src")) fallaVideo(el);
       else if (el === pre.el) pre = { id: null, el: null };  // la precarga falló: se carga al ponerla
     });
-    el.addEventListener("playing", function () { if (el === video) ver("capa-sonido", false); });
+    el.addEventListener("playing", function () {
+      if (el !== video) return;
+      ver("capa-sonido", false);
+      if (pausaSistema && M.pausado) { M.pausado = false; pintar(); }  // el celular la reanudó
+      pausaSistema = false;
+    });
+    // App del celular: si la pausa el propio celular (llamada, nota de voz, otra app con sonido)
+    // queda EN PAUSA. Antes se tomaba como "no avanza" y al rato pasaba a otra canción.
+    el.addEventListener("pause", function () {
+      if (!window.PlayBarApp) return;
+      var token = M.token;
+      setTimeout(function () {
+        if (el !== video || token !== M.token || medios.modo !== "video" || M.espejo || M.inactivo) return;
+        if (!el.paused || el.ended || el.error || M.pausado || M.ocupado || !M.actual) return;
+        M.pausado = true; pausaSistema = true;
+        api.reporte("el celular pausó la canción (otra app o llamada) en " + Math.round(el.currentTime) + " s");
+        pintar();
+      }, 1500);
+    });
   });
 
   // ------------------------------------------------------------------ el motor
@@ -713,7 +755,7 @@
     // una aleatoria escogida desde ya. Se deja cargada en el otro reproductor.
     dejarListaLaSiguiente: async function (snap) {
       if (!M.actual || medios.modo !== "video" || M.bloqueado || M.espejo) return;
-      if (medios.pos() < 3) return;  // primero que arranque bien la que suena
+      if (video.readyState < 3 && medios.pos() < 1) return;  // primero que arranque la que suena
       var omitir = omitidas();
       if (M.actual.fila !== null) omitir[M.actual.fila] = 1;
       var cola = colaDe(snap).filter(function (i) { return !omitir[i.fila] && !enEspera(i.video_id); });
@@ -853,9 +895,33 @@
       return { fila: null, titulo: it.titulo, canal: it.canal, video_id: it.video_id };
     },
 
+    // Una aleatoria que ya se sabe que está en la nube (no hay que preguntar: entra al instante).
+    elegirListo: function () {
+      var ronda = rondaDe();
+      var ya = M.pool.filter(function (i) {
+        return listos[i.video_id] && !ronda[i.video_id] && M.recientes.indexOf(i.video_id) < 0;
+      });
+      if (!ya.length) return null;
+      var it = ya[Math.floor(Math.random() * ya.length)];
+      return { fila: null, titulo: it.titulo, canal: it.canal, video_id: it.video_id };
+    },
+
     ponerRelleno: async function () {
       M.ocupado = true;
       try {
+        // Una que ya esté en la nube: entra de una. Así no se ven pasar varias canciones que no
+        // suenan. Las que no están quedan encargadas para después.
+        for (var k = 0; k < 8; k++) {
+          var lista = M.proxRelleno && M.recientes.indexOf(M.proxRelleno.video_id) < 0 ? M.proxRelleno
+            : (k < 4 ? motor.elegirListo() : null) || await motor.elegirRelleno();
+          M.proxRelleno = null;
+          if (!lista) break;
+          var d = await preparar(lista, false);
+          if (!d || !d.activo) { M.proxRelleno = lista; break; }  // sin red o sin nube: como siempre
+          if (!d.listo) { recordar(lista.video_id); continue; }
+          var bien = await motor.reproducir(lista, true);
+          if (bien === true || bien === null) return;
+        }
         for (var n = 0; n < 3; n++) {
           var item = M.proxRelleno && M.recientes.indexOf(M.proxRelleno.video_id) < 0 ? M.proxRelleno
             : await motor.elegirRelleno();
@@ -880,6 +946,10 @@
       if (token !== M.token) return true;  // otra canción ya tomó su lugar
       if (ok !== true) { M.actual = null; M.relleno = false; return ok; }
       ver("pausa", false);
+      M.saltando = false;
+      setTimeout(function () {  // deja lista la siguiente sin esperar la próxima lectura
+        if (token === M.token && M.snap) motor.dejarListaLaSiguiente(M.snap).catch(function () {});
+      }, 1500);
       console.log("▶️ " + (relleno ? "(relleno) " : "") + item.titulo);
       pintar();
       yaSono(item.video_id);
@@ -914,6 +984,7 @@
       candado(async function () {
         if (token !== M.token || !M.actual) return;
         console.log("❌ Error de reproducción: " + mensaje);
+        api.reporte("se cambia «" + (M.actual.titulo || "").slice(0, 60) + "»: " + mensaje);
         var it = M.actual;
         if (it.fila !== null) await motor.marcar(it.fila, E_ERROR, E_ERROR);
         M.previo = null; M.actual = null; M.relleno = false; M.token += 1;
@@ -929,6 +1000,7 @@
       M.ultimoCid = cid;
       var edad = ahora() / 1000 - (parseInt(String(cid).split("-")[0], 10) || ahora() / 1000);
       var cambio = false;
+      if (edad <= COMANDO_MAX_EDAD && c.comando === "siguiente") motor.callarYa();
       if (edad <= COMANDO_MAX_EDAD) cambio = await motor.ejecutarCmd(c.comando || "");
       M.ack = cid;
       return cambio;
@@ -936,8 +1008,22 @@
 
     ejecutar: function (cmd) {
       if (M.inactivo || M.espejo) return;
-      if (cmd === "pausar" || cmd === "reanudar") motor.ejecutarCmd(cmd).then(pintar);
-      else candado(function () { return motor.ejecutarCmd(cmd); }).then(pintar);
+      if (cmd === "pausar" || cmd === "reanudar") { motor.ejecutarCmd(cmd).then(pintar); return; }
+      if (cmd === "siguiente") {
+        if (M.saltando) return;  // ya se está cambiando: un toque de más no se salta otra canción
+        M.saltando = true;
+        motor.callarYa();
+      }
+      candado(function () { return motor.ejecutarCmd(cmd); })
+        .then(pintar, function () {})
+        .then(function () { if (cmd === "siguiente") M.saltando = false; });
+    },
+
+    // Al pasar de canción, la que no gustó se calla de una (la siguiente entra apenas esté).
+    callarYa: function () {
+      if (!M.actual) return;
+      try { if (medios.modo === "video") video.pause(); else if (medios.modo === "yt" && yt) yt.pauseVideo(); } catch (e) {}
+      pintarEstado("Cambiando de canción…");
     },
 
     ejecutarCmd: async function (cmd) {
