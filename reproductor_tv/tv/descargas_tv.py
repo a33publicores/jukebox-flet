@@ -23,6 +23,19 @@ from pathlib import Path
 _EXT_TEMP = (".part", ".ytdl", ".temp", ".tmp")
 _EXT_VIDEO = (".mp4", ".webm", ".mkv", ".m4v", ".mov", ".ts")
 LIVIANA = 480  # calidad para TV básicos (menos de 2 GB de RAM) o videos que fallaron
+LARGA_SEG = 15 * 60      # desde aquí es una mezcla/video largo: se baja más liviano
+MUY_LARGA_SEG = 45 * 60  # mezclas de horas: más liviano todavía
+
+
+def altura_para(dur, altura):
+    """Calidad con la que se baja según la duración. Una mezcla de 1 hora en 720p pesa ~1 GB:
+    tarda minutos en bajar y no cabe en la nube (tope 300 MB). En 360p/240p (casi siempre es
+    una imagen fija) baja en segundos y sí sube a la nube. Los videos normales no cambian."""
+    if dur and dur >= MUY_LARGA_SEG:
+        return min(altura, 240)
+    if dur and dur >= LARGA_SEG:
+        return min(altura, 360)
+    return altura
 
 # Un TV o TV Box tiene poca memoria (8-16 GB): los avisos son más bajos que en el PC.
 LIMPIAR_DEBAJO = 1536 * 1024 ** 2  # menos de 1,5 GB: se borran canciones viejas (antes del aviso)
@@ -451,20 +464,27 @@ class Descargador:
         puntajes.sort(key=lambda x: -x[0])
         return [vid for _, vid in puntajes[:maximo]]
 
+    @staticmethod
+    def _formato(h, liviano=False):
+        """Qué pedir a yt-dlp. 1º video h264 + audio m4a (lo que mejor decodifica un TV), luego
+        cualquiera, y si YouTube diera un archivo con todo junto, ese.
+        Solo MP4 + M4A: es lo que unir_mp4 sabe juntar sin ffmpeg.
+        `liviano` (mezcla larga): audio de hasta ~160 kbps (el de 256 kbps pesa el doble)."""
+        audio = "ba[ext=m4a][abr<=?160]" if liviano else "ba[ext=m4a]"
+        return (f"bv*[height<={h}][vcodec^=avc1]+{audio}/"
+                f"bv*[height<={h}][ext=mp4]+ba[ext=m4a]/"
+                f"b[height<={h}][acodec!=none]/b[acodec!=none]")
+
     def _bajar(self, video_id):
-        """Consulta y descarga en UNA sola llamada a yt-dlp (igual que el reproductor del
-        PC; si se separan, YouTube responde 403). Sin ffmpeg, yt-dlp deja el video y el
-        audio como dos archivos (ID.f136.mp4 + ID.f140.m4a) en vez de unirlos."""
+        """Consulta y descarga en UNA sola sesión de yt-dlp (igual que el reproductor del
+        PC; si se hacen dos pedidos distintos a YouTube, responde 403). Sin ffmpeg, yt-dlp
+        deja el video y el audio como dos archivos (ID.f136.mp4 + ID.f140.m4a) en vez de unirlos."""
         import yt_dlp
 
         h = min(self.altura, LIVIANA) if video_id in self.livianos else self.altura
+        formato = self._formato(h)
         opts = {
-            # 1º video h264 + audio m4a (lo que mejor decodifica un TV), luego cualquiera,
-            # y si YouTube diera un archivo con todo junto, ese.
-            # Solo MP4 + M4A: es lo que unir_mp4 sabe juntar sin ffmpeg.
-            "format": (f"bv*[height<={h}][vcodec^=avc1]+ba[ext=m4a]/"
-                       f"bv*[height<={h}][ext=mp4]+ba[ext=m4a]/"
-                       f"b[height<={h}][acodec!=none]/b[acodec!=none]"),
+            "format": formato,
             "outtmpl": str(self.carpeta / "%(id)s.%(ext)s"),
             "noplaylist": True,
             "quiet": True,
@@ -481,18 +501,65 @@ class Descargador:
         }
         if self.cookies:
             opts["cookiefile"] = self.cookies
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=True)
+        url = f"https://www.youtube.com/watch?v={video_id}"
 
-        ruta = self._ruta_directa(video_id)
-        if ruta:  # ffmpeg presente (PC) o archivo con todo junto
+        def resultado(info):
+            """(ruta, partes) de lo que quedó bajado; (None, None) si no se pudo."""
+            ruta = self._ruta_directa(video_id)
+            if ruta:  # ffmpeg presente (PC) o archivo con todo junto
+                return ruta, None
+            # yt-dlp los deja como ID.f<formato>.<ext>, en el orden pedido: video y luego audio
+            pedidos = (info or {}).get("requested_formats") or []
+            archivos = [self.carpeta / f"{video_id}.f{f.get('format_id')}.{f.get('ext')}" for f in pedidos]
+            if len(archivos) == 2 and all(a.is_file() and a.stat().st_size > 20_000 for a in archivos):
+                return None, archivos
+            return None, None
+
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            # Primero se consulta (sin bajar) para saber cuánto dura: si es una mezcla larga se
+            # baja en menor calidad (ver altura_para). Luego se baja con ESA misma consulta.
+            sonda = ydl.extract_info(url, download=False, process=False)
+            info = None
+            ruta, partes = None, None
+            if sonda:
+                dur = sonda.get("duration") or 0
+                h2 = altura_para(dur, h)
+                cambio = False
+                if h2 < h:
+                    try:
+                        liviano = self._formato(h2, liviano=True)
+                        ydl.params["format"] = liviano
+                        ydl.format_selector = ydl.build_format_selector(liviano)
+                        ydl.params["concurrent_fragment_downloads"] = 8
+                        cambio = True
+                        print(f"⏱️ {video_id}: dura {int(dur // 60)} min → se baja en {h2}p para que cargue rápido")
+                    except Exception as ex:  # otra versión de yt-dlp: se baja normal
+                        print(f"ℹ️ No se pudo bajar la calidad de {video_id}: {ex}")
+                try:
+                    info = ydl.process_ie_result(sonda, download=True)
+                except Exception as ex:
+                    print(f"⚠️ {video_id}: {str(ex)[:150]}")
+                    if es_disco_lleno(ex):
+                        raise DiscoLleno(str(ex)) from ex
+                ruta, partes = resultado(info)
+                if cambio and not ruta and not partes:
+                    # con la calidad baja no se pudo: se limpia y se baja como siempre
+                    print(f"↩️ {video_id}: falló en {h2}p; se baja como siempre")
+                    for p in self.carpeta.glob(f"{video_id}.f*"):
+                        try:
+                            p.unlink()
+                        except OSError:
+                            pass
+                    ydl.params["format"] = formato
+                    ydl.format_selector = ydl.build_format_selector(formato)
+                    info = ydl.extract_info(url, download=True)
+                    ruta, partes = resultado(info)
+
+        if ruta:
             return ruta
-        # yt-dlp los deja como ID.f<formato>.<ext>, en el orden pedido: video y luego audio
-        pedidos = (info or {}).get("requested_formats") or []
-        archivos = [self.carpeta / f"{video_id}.f{f.get('format_id')}.{f.get('ext')}" for f in pedidos]
-        if len(archivos) != 2 or not all(a.is_file() and a.stat().st_size > 20_000 for a in archivos):
+        if not partes:
             raise RuntimeError(f"YouTube no dejó descargar {video_id} (mira el error de arriba)")
-        return self._unir(video_id, *archivos)
+        return self._unir(video_id, *partes)
 
     def _unir(self, video_id, video, audio):
         """Une video y audio en ID.mp4 (Python puro) y borra las partes."""

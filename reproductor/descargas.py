@@ -431,22 +431,26 @@ class Descargador:
         with self._lock_rev:
             self._revisados = {k: v for k, v in self._revisados.items() if not k.startswith(video_id + ".")}
 
+    @staticmethod
+    def _formato(h, simple, liviano=False):
+        """Qué formato pedir a yt-dlp. `simple`: un solo archivo con video y audio juntos.
+        `liviano`: mezcla larga: audio de hasta ~160 kbps (el de 256 kbps pesa el doble)."""
+        if simple:
+            return (f"b[height<={h}][ext=mp4][acodec!=none]/b[ext=mp4][acodec!=none]/"
+                    f"b[acodec!=none]/b")
+        audio = "ba[acodec^=mp4a][abr<=?160]" if liviano else "ba[acodec^=mp4a]"
+        return (f"bv*[height<={h}][vcodec^=avc1]+{audio}/"
+                f"bv*[height<={h}]+ba/"
+                f"b[height<={h}][ext=mp4][acodec!=none]/b[acodec!=none]/b")
+
     def _bajar(self, video_id, combinado=False):
 
         import yt_dlp
 
         h = self.altura
         ffmpeg = self._ffmpeg()
-        if ffmpeg is False or combinado:
-            # un solo archivo que ya trae video y audio juntos
-            formato = (f"b[height<={h}][ext=mp4][acodec!=none]/b[ext=mp4][acodec!=none]/"
-                       f"b[acodec!=none]/b")
-        else:
-            formato = (
-                f"bv*[height<={h}][vcodec^=avc1]+ba[acodec^=mp4a]/"
-                f"bv*[height<={h}]+ba/"
-                f"b[height<={h}][ext=mp4][acodec!=none]/b[acodec!=none]/b"
-            )
+        simple = ffmpeg is False or combinado
+        formato = self._formato(h, simple)
         opts = {
             "format": formato,
             "outtmpl": str(self.carpeta / "%(id)s.%(ext)s"),
@@ -467,26 +471,37 @@ class Descargador:
 
         url = f"https://www.youtube.com/watch?v={video_id}"
         with yt_dlp.YoutubeDL(opts) as ydl:
-            # Se consulta y se baja en la misma sesión; así, si resulta ser una mezcla larga,
-            # se escoge una calidad menor ANTES de bajar (si no, tarda minutos en cargar).
-            info = ydl.extract_info(url, download=False)
+            # Se consulta y se baja en la MISMA sesión (sin pedir dos veces a YouTube): así, si
+            # resulta ser una mezcla larga, se escoge una calidad menor ANTES de bajar. Una
+            # mezcla de 1 hora en 720p pesa ~1 GB (tarda minutos y ni cabe en la nube: tope 300 MB).
+            info = ydl.extract_info(url, download=False, process=False)
+            if not info:
+                ydl.download([url])
+                info = None
             dur = (info or {}).get("duration") or 0
             h2 = altura_para(dur, h)
+            cambio = False
             if h2 < h:
-                print(f"⏱️ {video_id}: dura {int(dur // 60)} min → se baja en {h2}p para que cargue rápido")
-                if ffmpeg is False or combinado:
-                    ydl.params["format"] = (f"b[height<={h2}][ext=mp4][acodec!=none]/"
-                                            f"b[ext=mp4][acodec!=none]/b[acodec!=none]/b")
-                else:
-                    ydl.params["format"] = (
-                        f"bv*[height<={h2}][vcodec^=avc1]+ba[acodec^=mp4a][abr<=130]/"
-                        f"bv*[height<={h2}][vcodec^=avc1]+ba[acodec^=mp4a]/"
-                        f"bv*[height<={h2}]+ba/"
-                        f"b[height<={h2}][ext=mp4][acodec!=none]/b[acodec!=none]/b"
-                    )
-                ydl.format_selector = ydl.build_format_selector(ydl.params["format"])
-                ydl.params["concurrent_fragment_downloads"] = 8
-            ydl.process_ie_result(info, download=True)
+                try:
+                    liviano = self._formato(h2, simple, liviano=True)
+                    ydl.params["format"] = liviano
+                    ydl.format_selector = ydl.build_format_selector(liviano)
+                    ydl.params["concurrent_fragment_downloads"] = 8
+                    cambio = True
+                    print(f"⏱️ {video_id}: dura {int(dur // 60)} min → se baja en {h2}p para que cargue rápido")
+                except Exception as ex:  # versión de yt-dlp distinta: se baja normal
+                    print(f"ℹ️ No se pudo bajar la calidad de {video_id}: {ex}")
+            try:
+                if info:
+                    ydl.process_ie_result(info, download=True)
+            except Exception as ex:
+                if not cambio or es_disco_lleno(ex):
+                    raise
+                # con la calidad baja falló: se vuelve a la forma de siempre
+                print(f"↩️ {video_id}: falló en {h2}p ({str(ex)[:100]}); se baja como siempre")
+                ydl.params["format"] = formato
+                ydl.format_selector = ydl.build_format_selector(formato)
+                ydl.download([url])
 
         ruta = self._ruta_directa(video_id)
         if not ruta:
