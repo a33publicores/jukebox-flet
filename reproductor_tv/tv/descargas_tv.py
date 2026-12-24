@@ -157,6 +157,27 @@ class Descargador:
         return True
 
     # -- caché ---------------------------------------------------------
+    def guardadas(self):
+        """video_id de las canciones ya guardadas en el TV (suenan al instante, sin internet).
+        Se lee la carpeta como mucho cada 20 s."""
+        import re
+        ahora = time.time()
+        if getattr(self, "_t_guardadas", 0) > ahora - 20:
+            return self._guardadas
+        ids = set()
+        try:
+            for p in self.carpeta.iterdir():
+                if p.suffix.lower() in _EXT_VIDEO and re.fullmatch(r"[A-Za-z0-9_-]{11}", p.stem):
+                    try:
+                        if p.stat().st_size > 50_000:
+                            ids.add(p.stem)
+                    except OSError:
+                        pass
+        except OSError:
+            pass
+        self._guardadas, self._t_guardadas = ids, ahora
+        return ids
+
     def ruta(self, video_id):
         """Archivo guardado en el TV o, si ya se sabe que está en la nube, su dirección."""
         directa = self._ruta_directa(video_id) or self._enlace_guardado(video_id)
