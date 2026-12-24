@@ -760,8 +760,13 @@ class Pantalla:
                 print(f"⚠️ No se pudo dejar lista la siguiente: {ex}")
 
     async def _armar_lista(self, ruta):
-        for i in range(PUESTOS):
-            await asyncio.to_thread(self._poner_en_puesto, i, ruta)
+        # La canción va solo en el primer puesto; los otros se llenan antes de usarse (si no
+        # existen aún, se crean con la misma). Antes se copiaba 3 veces la canción al volver
+        # de una canción de la nube, y en el TV eso demoraba el cambio varios segundos.
+        await asyncio.to_thread(self._poner_en_puesto, 0, ruta)
+        for i in range(1, PUESTOS):
+            if not self.puestos[i].exists():
+                await asyncio.to_thread(self._poner_en_puesto, i, ruta)
         self.anticipada = [False] * PUESTOS
         self.cur = 0
         self._reiniciar_tiempo(ruta)

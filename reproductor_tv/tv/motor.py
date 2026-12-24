@@ -186,10 +186,12 @@ class BackendApi:
         self._playlist, self._t_playlist = lista, time.time()
         return lista
 
-    def elegir_relleno(self, excluir, generos=None, artistas=None):
+    def elegir_relleno(self, excluir, generos=None, artistas=None, preferir=None):
         """Canción al azar: playlist del negocio + lo pedido en fechas anteriores,
         evitando las que sonaron hace poco. Si el admin escogió géneros o artistas, solo
-        de esos (si no hay ninguna, se usa todo para no quedarse en silencio)."""
+        de esos (si no hay ninguna, se usa todo para no quedarse en silencio).
+        `preferir`: si alguna de esas canciones sirve, sale una de ellas (p. ej. las ya
+        guardadas en el TV, que suenan al instante)."""
         excluir = set(excluir)
         pool = list(self.aleatorio())
         ya = {i.video_id for i in pool}
@@ -214,6 +216,10 @@ class BackendApi:
             candidatas = [i for i in pool if i.video_id not in excluir] or pool
         if not candidatas:
             return None
+        if preferir:
+            mejores = [i for i in candidatas if i.video_id in preferir]
+            if mejores:
+                candidatas = mejores
         it = random.choice(candidatas)
         return C.Item(None, it.titulo, it.canal, it.video_id)
 
@@ -594,13 +600,32 @@ class Motor:
         from tv.generos import artistas
         return artistas(((self.snap.control if self.snap else {}) or {}).get("generos", ""))
 
-    async def _elegir_relleno(self, extra=()):
+    async def _elegir_relleno(self, extra=(), preferir=None):
         gen, art = self._generos(), self._artistas()
         evitar = self._evitar() + list(extra)
+        if preferir:
+            try:
+                return await asyncio.to_thread(self.backend.elegir_relleno, evitar, gen, art, preferir)
+            except TypeError:  # un backend sin `preferir`
+                pass
         try:
             return await asyncio.to_thread(self.backend.elegir_relleno, evitar, gen, art)
         except TypeError:  # respaldo para un backend sin filtro de géneros
             return await asyncio.to_thread(self.backend.elegir_relleno, evitar)
+
+    def _en_tv(self, video_id):
+        """True si la canción ya está guardada en el TV (no un enlace de internet): entra al
+        instante, sin cargar nada."""
+        r = self.desc.ruta(video_id)
+        return bool(r) and not str(r).startswith(("http://", "https://"))
+
+    def _indice_listo(self):
+        """Cuál de las aleatorias listas suena primero: la primera ya guardada en el TV (las
+        que solo tienen enlace tardan en cargar de internet); si no hay, la primera."""
+        for n, it in enumerate(self._rellenos):
+            if self._en_tv(it.video_id):
+                return n
+        return 0
 
     def _evitar(self):
         """Lo que no debe salir de nuevo: lo que sonó hace poco y lo que ya está en espera."""
@@ -681,12 +706,24 @@ class Motor:
             return None
 
     async def _relleno_guardado(self, intentos=15):
-        """Una aleatoria que YA está guardada en el equipo (para cuando cambian muy rápido)."""
+        """Una aleatoria que YA está guardada en el TV (para cuando pasan varias seguidas:
+        suena al instante, sin cargar de internet)."""
+        if hasattr(self.desc, "guardadas"):
+            try:
+                ids = await asyncio.to_thread(self.desc.guardadas)
+            except Exception:
+                ids = set()
+            ids = set(ids) - set(self.recientes)
+            if ids:
+                item = await self._elegir_relleno(preferir=ids)
+                if item is not None and self._en_tv(item.video_id):
+                    return item
+            return None
         for _ in range(intentos):
             item = await self._elegir_relleno()
             if item is None:
                 return None
-            if self.desc.ruta(item.video_id):
+            if self._en_tv(item.video_id):
                 return item
         return None
 
@@ -694,18 +731,28 @@ class Motor:
         """`solo_listas`: únicamente una que ya esté guardada en el equipo (sin descargar)."""
         self.ocupado = True
         try:
-            # 1) las que ya quedaron listas mientras sonaba la anterior: entran al instante
-            while self._rellenos:
-                sig = self._rellenos.pop(0)
+            self._rellenos = [i for i in self._rellenos if i.video_id not in self.recientes]
+            # 1) una de las listas que ya está guardada en el TV: entra al instante
+            n = self._indice_listo()
+            if self._rellenos and self._en_tv(self._rellenos[n].video_id):
+                sig = self._rellenos.pop(n)
                 self._gastadas += 1  # el grupo bajó: se repone enseguida
-                if sig.video_id not in self.recientes and self.desc.ruta(sig.video_id):
-                    await self._reproducir(sig, self.desc.ruta(sig.video_id), relleno=True)
-                    return
-            # 2) cambiaron muy rápido y no queda ninguna lista: una ya guardada en el equipo
+                await self._reproducir(sig, self.desc.ruta(sig.video_id), relleno=True)
+                return
+            # 2) ninguna de las listas está guardada aún (pasaron varias seguidas): una de las
+            #    que ya están guardadas en el TV, antes que cargar una de internet (tarda)
             item = await self._relleno_guardado()
             if item is not None:
                 await self._reproducir(item, self.desc.ruta(item.video_id), relleno=True)
                 return
+            # 2b) las listas que solo tienen su enlace de la nube
+            while self._rellenos:
+                sig = self._rellenos.pop(0)
+                self._gastadas += 1
+                ruta = self.desc.ruta(sig.video_id)
+                if ruta:
+                    await self._reproducir(sig, ruta, relleno=True)
+                    return
             if solo_listas:
                 return
             # 3) una que esté en la nube (entra en un par de segundos)
@@ -1092,7 +1139,7 @@ class Motor:
         cola = [i for i in snap.cola if i.fila not in omitir]
         if cola:
             return cola[0]
-        return self._rellenos[0] if self._rellenos else None
+        return self._rellenos[self._indice_listo()] if self._rellenos else None
 
     async def _anticipar(self, snap=None):
         """Deja la próxima canción (si ya está descargada) lista en el reproductor, para
