@@ -94,6 +94,21 @@ def _bono_duracion(dur, ref):
     return 0.0
 
 
+LARGA_SEG = 15 * 60      # desde aquí es una mezcla/video largo: se baja más liviano
+MUY_LARGA_SEG = 45 * 60  # mezclas de horas: más liviano todavía
+
+
+def altura_para(dur, altura):
+    """Calidad con la que se baja según la duración. Una mezcla de 1 hora en 720p pesa
+    ~1 GB y tarda minutos en bajar; en 360p/240p (casi siempre es una imagen fija) baja en
+    segundos. Los videos normales no cambian."""
+    if dur and dur >= MUY_LARGA_SEG:
+        return min(altura, 240)
+    if dur and dur >= LARGA_SEG:
+        return min(altura, 360)
+    return altura
+
+
 class Descargador:
     def __init__(self, carpeta, cookies=None, max_gb=5.0, altura_max=720):
         self.carpeta = Path(carpeta)
@@ -450,8 +465,28 @@ class Descargador:
         if self.cookies:
             opts["cookiefile"] = self.cookies
 
+        url = f"https://www.youtube.com/watch?v={video_id}"
         with yt_dlp.YoutubeDL(opts) as ydl:
-            ydl.download([f"https://www.youtube.com/watch?v={video_id}"])
+            # Se consulta y se baja en la misma sesión; así, si resulta ser una mezcla larga,
+            # se escoge una calidad menor ANTES de bajar (si no, tarda minutos en cargar).
+            info = ydl.extract_info(url, download=False)
+            dur = (info or {}).get("duration") or 0
+            h2 = altura_para(dur, h)
+            if h2 < h:
+                print(f"⏱️ {video_id}: dura {int(dur // 60)} min → se baja en {h2}p para que cargue rápido")
+                if ffmpeg is False or combinado:
+                    ydl.params["format"] = (f"b[height<={h2}][ext=mp4][acodec!=none]/"
+                                            f"b[ext=mp4][acodec!=none]/b[acodec!=none]/b")
+                else:
+                    ydl.params["format"] = (
+                        f"bv*[height<={h2}][vcodec^=avc1]+ba[acodec^=mp4a][abr<=130]/"
+                        f"bv*[height<={h2}][vcodec^=avc1]+ba[acodec^=mp4a]/"
+                        f"bv*[height<={h2}]+ba/"
+                        f"b[height<={h2}][ext=mp4][acodec!=none]/b[acodec!=none]/b"
+                    )
+                ydl.format_selector = ydl.build_format_selector(ydl.params["format"])
+                ydl.params["concurrent_fragment_downloads"] = 8
+            ydl.process_ie_result(info, download=True)
 
         ruta = self._ruta_directa(video_id)
         if not ruta:
