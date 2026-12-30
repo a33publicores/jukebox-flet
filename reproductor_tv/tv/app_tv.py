@@ -58,24 +58,26 @@ T_MENU = {"arrow up", "arrow down", "context menu", "info", "guide", "settings",
           "escape", "go back", "browser back", "game button y"}
 
 
-# Cómo decodifica la imagen el TV (menú ▲ → Imagen). Algunos TV muestran el video como bloques
-# de colores con el decodificador normal: "compatible" usa el mismo chip del TV pero copiando
-# cada cuadro (lo arregla en la mayoría) y "software" no usa el chip (más pesado: baja a 480p).
-MODOS_IMAGEN = ("normal", "compatible", "software")
-NOMBRE_IMAGEN = {"normal": "Normal", "compatible": "Compatible",
+# Cómo decodifica la imagen el TV (menú ▲ → Imagen). Varios TV mostraban el video como bloques
+# de colores con el decodificador directo ("normal"). Por defecto todos usan "compatible": el
+# mismo chip del TV pero copiando cada cuadro (sirve en todos). "software" no usa el chip (más
+# pesado: baja a 480p) y "normal" queda como estaba antes.
+MODOS_IMAGEN = ("compatible", "software", "normal")
+IMAGEN_POR_DEFECTO = "compatible"
+NOMBRE_IMAGEN = {"normal": "Directa (antes)", "compatible": "Compatible",
                  "software": "Máxima compatibilidad"}
 
 
 def _modo_imagen():
-    m = str(CFG.leer_config().get("imagen") or "normal")
-    return m if m in MODOS_IMAGEN else "normal"
+    m = str(CFG.leer_config().get("imagen") or IMAGEN_POR_DEFECTO)
+    return m if m in MODOS_IMAGEN else IMAGEN_POR_DEFECTO
 
 
 def _config_video(mpv):
     """VideoConfiguration del video principal según el modo de imagen elegido."""
     modo = _modo_imagen()
     extra = {}
-    if modo == "compatible":
+    if modo == "compatible" and CFG.es_android():  # (mediacodec solo existe en Android)
         extra = {"hardware_decoding_api": "mediacodec-copy"}
     elif modo == "software":
         extra = {"hardware_decoding_api": "no", "enable_hardware_acceleration": False}
