@@ -58,6 +58,35 @@ T_MENU = {"arrow up", "arrow down", "context menu", "info", "guide", "settings",
           "escape", "go back", "browser back", "game button y"}
 
 
+# Cómo decodifica la imagen el TV (menú ▲ → Imagen). Varios TV mostraban el video como bloques
+# de colores con el decodificador directo ("normal"). Por defecto todos usan "compatible": el
+# mismo chip del TV pero copiando cada cuadro (sirve en todos). "software" no usa el chip (más
+# pesado: baja a 480p) y "normal" queda como estaba antes.
+MODOS_IMAGEN = ("compatible", "software", "normal")
+IMAGEN_POR_DEFECTO = "compatible"
+NOMBRE_IMAGEN = {"normal": "Directa (antes)", "compatible": "Compatible",
+                 "software": "Máxima compatibilidad"}
+
+
+def _modo_imagen():
+    m = str(CFG.leer_config().get("imagen") or IMAGEN_POR_DEFECTO)
+    return m if m in MODOS_IMAGEN else IMAGEN_POR_DEFECTO
+
+
+def _config_video(mpv):
+    """VideoConfiguration del video principal según el modo de imagen elegido."""
+    modo = _modo_imagen()
+    extra = {}
+    if modo == "compatible" and CFG.es_android():  # (mediacodec solo existe en Android)
+        extra = {"hardware_decoding_api": "mediacodec-copy"}
+    elif modo == "software":
+        extra = {"hardware_decoding_api": "no", "enable_hardware_acceleration": False}
+    try:
+        return ftv.VideoConfiguration(mpv_properties=mpv, **extra)
+    except TypeError:  # otra versión de flet-video sin esas opciones
+        return ftv.VideoConfiguration(mpv_properties=mpv)
+
+
 def _es_enlace(ruta):
     return str(ruta or "").startswith(("http://", "https://"))
 
@@ -130,7 +159,7 @@ class Pantalla:
             # las dos canciones queden en el mismo punto (ver fundido.py)
             # demuxer-*: lo que se guarda en memoria al sonar directo de la nube (poquito: el
             # TV no se llena; alcanza para seguir sonando si el internet se corta un momento)
-            configuration=ftv.VideoConfiguration(mpv_properties={
+            configuration=_config_video({
                 "hr-seek": "yes", "demuxer-max-bytes": "48MiB", "demuxer-max-back-bytes": "8MiB"}),
             on_complete=self._on_complete,
             on_track_change=self._on_pista,
@@ -1231,6 +1260,22 @@ def _abrir_menu(page, pantalla, motor, reiniciar):
         cerrar()
         _ver_registro(page, pantalla)
 
+    modo = _modo_imagen()
+    siguiente_modo = MODOS_IMAGEN[(MODOS_IMAGEN.index(modo) + 1) % len(MODOS_IMAGEN)]
+
+    def cambiar_imagen(e):
+        """Pasa al siguiente modo de imagen y reinicia el reproductor para aplicarlo."""
+        cerrar()
+        cfg = CFG.leer_config()
+        cfg["imagen"] = siguiente_modo
+        try:
+            CFG.guardar_config(cfg)
+        except Exception as ex:
+            print(f"⚠️ No se pudo guardar el modo de imagen: {ex}")
+            return
+        print(f"🖼️ Imagen: {NOMBRE_IMAGEN[siguiente_modo]} (se reinicia el reproductor)")
+        reiniciar.set()
+
     pausado = motor.pausado
     botones = [
         ft.FilledButton("▶ Reanudar" if pausado else "⏸ Pausar", autofocus=True, width=300,
@@ -1239,6 +1284,8 @@ def _abrir_menu(page, pantalla, motor, reiniciar):
                           on_click=lambda e: page.run_task(accion, "siguiente")),
         ft.OutlinedButton("⏮ Canción anterior", width=300,
                           on_click=lambda e: page.run_task(accion, "anterior")),
+        ft.OutlinedButton(f"🖼 Imagen: {NOMBRE_IMAGEN[modo]} → {NOMBRE_IMAGEN[siguiente_modo]}",
+                          width=300, on_click=cambiar_imagen),
         ft.OutlinedButton("🔑 Cambiar código o llave", width=300, on_click=cambiar),
         ft.OutlinedButton("📄 Ver registro (para soporte)", width=300, on_click=ver_registro),
         ft.TextButton("Cerrar menú", width=300, on_click=cerrar),
@@ -1248,6 +1295,8 @@ def _abrir_menu(page, pantalla, motor, reiniciar):
         modal=False, bgcolor="#0f172a",
         title=ft.Text("PlayBar GO TV", color="white", weight=ft.FontWeight.BOLD),
         content=ft.Column([*botones,
+                           ft.Text("¿El video se ve con bloques o colores raros? Toca «Imagen».",
+                                   size=11, color="#94a3b8"),
                            ft.Text(f"Lugar {cfg.get('cliente', '')} · versión TV {VERSION}",
                                    size=11, color="#64748b")],
                           tight=True, spacing=8,
@@ -1313,7 +1362,8 @@ async def _una_sesion(page: ft.Page):
     pantalla = Pantalla(page)
     # TV básicos (menos de 2 GB de RAM): videos en 480p, más livianos de reproducir.
     from tv import equipo
-    calidad = descargas_tv.LIVIANA if equipo.es_basico() else 720
+    calidad = descargas_tv.LIVIANA if equipo.es_basico() or _modo_imagen() == "software" else 720
+    print(f"🖼️ Imagen: {NOMBRE_IMAGEN[_modo_imagen()]}")
     descargas = descargas_tv.Descargador(CFG.CACHE, cookies=str(CFG.CARPETA / "cookies.txt"),
                                          altura_max=calidad)
     from tv.nube_cliente import Nube
