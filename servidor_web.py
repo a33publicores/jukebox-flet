@@ -8,6 +8,7 @@ Servidor web de PlayBar GO: la app Flet de siempre + la portada pública.
     cualquier-dominio/inicio     la portada en cualquier dominio (para revisarla)
     /portada/...                 imágenes y videos de la portada
     play.alnovix.com/pantalla    reproductor en el navegador del TV (Samsung, LG... sin Android)
+    play.alnovix.com/reproductor lo mismo que /pantalla (código del lugar + llave del bar)
     play.alnovix.com/tv          baja el APK; desde un TV Samsung/LG abre /pantalla
 
 En los demás dominios (jukebox-flet-production.up.railway.app, el de los QR ya impresos)
@@ -33,7 +34,8 @@ CACHE_SEG = 60
 APK_TV_URL = os.getenv("TV_APK_URL",
                        "https://github.com/a33publicores/jukebox-flet/releases/download/tv-apk/PlayBarGO_TV.apk")
 RUTAS_APK = ("/tv", "/apk", "/tv/", "/apk/")
-RUTAS_PANTALLA = ("/pantalla", "/pantalla/")
+# /reproductor: el mismo reproductor del navegador (código del lugar + llave del bar)
+RUTAS_PANTALLA = ("/pantalla", "/pantalla/", "/reproductor", "/reproductor/")
 # La dirección vieja (la de los QR ya impresos) lleva a la nueva, con la misma ruta. Allá "/" es
 # la portada, así que la raíz va a /entrar, donde se pide el código del lugar como aquí.
 HOSTS_VIEJOS = ("jukebox-flet-production.up.railway.app",)
