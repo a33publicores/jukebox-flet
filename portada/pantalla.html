@@ -136,8 +136,20 @@
     #logo img { height: 40px; }
     .adorno { font-size: 16px; margin: 0 3px; }
     #tema-msg { font-size: 13px; padding: 6px 8px; }
-    .control { font-size: 16px; padding: 7px 2px; }
-    .control span { font-size: 11px; }
+    /* celular (app): los botones quedan como antes, grandes para el dedo */
+    #controles { gap: 10px; padding: 10px 10px 4px; }
+    .control { flex-direction: column; gap: 4px; font-size: 22px; padding: 10px 4px 8px; border-radius: 16px; border-width: 2px; }
+    .control span { font-size: 12px; }
+    .control.solo-icono { flex: 0 0 56px; }
+    #lado { gap: 8px; }
+    .aviso { padding: 8px 10px; border-radius: 10px; font-size: 13px; line-height: 1.35; }
+    #lista { gap: 6px; }
+    .tarjeta { gap: 8px; padding: 6px; border-radius: 10px; }
+    .tarjeta img { width: 88px; height: 50px; }
+    .titulo { font-size: 14px; }
+    .canal { font-size: 11px; }
+    .subtitulo { font-size: 12px; margin: 8px 0 0; }
+    #ayuda { padding: 6px 10px; }
     .control.ancho { font-size: 18px; padding: 8px 6px; }
     #ayuda { display: none; }
     #tiempo { padding: 4px 10px; font-size: 12px; }
