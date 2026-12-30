@@ -439,8 +439,13 @@ class Descargador:
             return (f"b[height<={h}][ext=mp4][acodec!=none]/b[ext=mp4][acodec!=none]/"
                     f"b[acodec!=none]/b")
         audio = "ba[acodec^=mp4a][abr<=?160]" if liviano else "ba[acodec^=mp4a]"
+        # Siempre video H.264 (avc1): este archivo también se sube a la nube y lo ponen los TV,
+        # y AV1/VP9 muchos TV lo muestran como bloques de colores.
         return (f"bv*[height<={h}][vcodec^=avc1]+{audio}/"
-                f"bv*[height<={h}]+ba/"
+                f"bv*[vcodec^=avc1]+{audio}/"
+                f"bv*[height<={h}][vcodec^=avc1]+ba/"
+                f"b[height<={h}][vcodec^=avc1][acodec!=none]/"
+                f"bv*[height<={h}][vcodec!^=av01][vcodec!^=vp]+ba/"
                 f"b[height<={h}][ext=mp4][acodec!=none]/b[acodec!=none]/b")
 
     def _bajar(self, video_id, combinado=False):

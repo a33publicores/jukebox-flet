@@ -492,8 +492,12 @@ class Descargador:
         Solo MP4 + M4A: es lo que unir_mp4 sabe juntar sin ffmpeg.
         `liviano` (mezcla larga): audio de hasta ~160 kbps (el de 256 kbps pesa el doble)."""
         audio = "ba[ext=m4a][abr<=?160]" if liviano else "ba[ext=m4a]"
+        # Siempre video H.264 (avc1): AV1/VP9 muchos TV lo muestran como bloques de colores.
         return (f"bv*[height<={h}][vcodec^=avc1]+{audio}/"
-                f"bv*[height<={h}][ext=mp4]+ba[ext=m4a]/"
+                f"bv*[vcodec^=avc1]+{audio}/"
+                f"bv*[height<={h}][vcodec^=avc1]+ba[ext=m4a]/"
+                f"b[height<={h}][vcodec^=avc1][acodec!=none]/"
+                f"bv*[height<={h}][ext=mp4][vcodec!^=av01][vcodec!^=vp]+ba[ext=m4a]/"
                 f"b[height<={h}][acodec!=none]/b[acodec!=none]")
 
     def _bajar(self, video_id):
