@@ -61,44 +61,46 @@
   #capa-act .botones { display: flex; gap: 10px; justify-content: flex-end; }
   #capa-act button:focus { outline: 3px solid #facc15; outline-offset: 2px; }
   .capa p { margin: 0; font-size: 18px; color: #cbd5e1; max-width: 720px; line-height: 1.45; }
-  #lado { flex: 3; display: flex; flex-direction: column; gap: 8px; background: var(--fondo);
+  #lado { flex: 3; display: flex; flex-direction: column; gap: 5px; background: var(--fondo);
           border-left: 1px solid var(--borde); min-width: 0; }
-  #logo { text-align: center; padding: 14px 0 6px; }
-  #logo img { height: 56px; }
+  #logo { text-align: center; padding: 6px 0 2px; }
+  #logo img { height: 40px; }
   #nombre { text-align: center; color: var(--gris); font-size: 13px; margin-top: -4px; }
-  .aviso { margin: 0 10px; padding: 8px 10px; border-radius: 10px; font-size: 13px; line-height: 1.35; }
+  .aviso { margin: 0 10px; padding: 5px 8px; border-radius: 8px; font-size: 11px; line-height: 1.3; }
   #encabezado, #lista { padding: 0 10px; }
-  #lista { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
-  .tarjeta { display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 10px; background: var(--panel); }
+  #lista { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+  .tarjeta { display: flex; gap: 6px; align-items: center; padding: 4px; border-radius: 8px; background: var(--panel); }
   .tarjeta.resaltada { background: var(--panel); border: 1px solid var(--cian); }
-  .tarjeta img { width: 88px; height: 50px; object-fit: cover; border-radius: 6px; flex: none; background: #000; }
+  .tarjeta img { width: 64px; height: 36px; object-fit: cover; border-radius: 6px; flex: none; background: #000; }
   .tarjeta .info { min-width: 0; }
   .etiqueta { font-size: 11px; font-weight: bold; color: var(--violeta); }
   .tarjeta.resaltada .etiqueta { color: var(--cian); }
   .tarjeta.ganadora { background: #2a2410; border: 2px solid #facc15; }
   .tarjeta.ganadora .etiqueta { color: #facc15; }
   .subtitulo.ruleta { color: #facc15; font-weight: bold; }
-  .titulo { font-size: 14px; font-weight: bold; overflow: hidden; display: -webkit-box;
+  .titulo { font-size: 12px; font-weight: bold; overflow: hidden; display: -webkit-box;
             -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .canal { font-size: 11px; color: var(--gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .subtitulo { font-size: 12px; font-weight: bold; color: var(--gris); margin: 8px 0 0; }
+  .canal { font-size: 10px; color: var(--gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .subtitulo { font-size: 11px; font-weight: bold; color: var(--gris); margin: 4px 0 0; }
   /* botones para el puntero (mouse) del control del TV (medianos: no tapan la lista) */
-  #controles { display: flex; gap: 8px; padding: 8px 10px 3px; }
-  .control { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
-             font-size: 20px; line-height: 1; padding: 8px 4px 6px; border-radius: 12px;
-             background: var(--panel); border: 2px solid #334155; color: var(--texto); }
-  .control span { font-size: 12px; font-weight: bold; color: #cbd5e1; }
+  /* una sola fila delgada de 4 botones (ícono + palabra): deja ver la lista de canciones */
+  #controles { display: flex; gap: 5px; padding: 4px 8px 2px; }
+  .control { flex: 1; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px;
+             font-size: 14px; line-height: 1; padding: 6px 2px; border-radius: 9px; min-width: 0;
+             background: var(--panel); border: 1px solid #334155; color: var(--texto); }
+  .control span { font-size: 10px; font-weight: bold; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .control:hover, .control:focus { border-color: var(--cian); background: #12203a; }
   .control:active { transform: scale(.96); }
-  .control.principal { flex: 1.15; background: linear-gradient(135deg, var(--cian), var(--violeta)); border-color: transparent; }
+  .control.solo-icono { flex: 0 0 38px; }
+  .control.principal { flex: 1; background: linear-gradient(135deg, var(--cian), var(--violeta)); border-color: transparent; }
   .control.principal span { color: #fff; }
   #controles2 { display: flex; padding: 3px 10px 4px; }
   .control.ancho { flex-direction: row; justify-content: center; gap: 8px; font-size: 15px; padding: 6px 6px; }
   /* tema de temporada (Navidad, Halloween...): ver services/temas.py */
   #lado { position: relative; overflow: hidden; }
-  #tema-msg { margin: 0 10px; padding: 8px 10px; border-radius: 12px; text-align: center; font-size: 14px;
+  #tema-msg { margin: 0 10px; padding: 4px 8px; border-radius: 9px; text-align: center; font-size: 12px;
               font-weight: bold; background: var(--panel); border: 1px solid var(--violeta); color: var(--texto); }
-  .adorno { font-size: 20px; vertical-align: middle; margin: 0 6px; }
+  .adorno { font-size: 16px; vertical-align: middle; margin: 0 6px; }
   #efecto { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 1; overflow: hidden;
             contain: strict; }
   /* liviano: solo se mueve (sin girar) y lo hace la tarjeta de video, no el procesador; en el TV
@@ -109,7 +111,7 @@
                     100% { transform: translate3d(0, 110vh, 0); } }
   #lado > * { position: relative; z-index: 2; }
   #lado > #efecto { position: absolute; z-index: 1; }
-  #ayuda { padding: 6px 10px; background: var(--panel); color: #64748b; font-size: 11px; text-align: center; }
+  #ayuda { padding: 3px 8px; background: var(--panel); color: #64748b; font-size: 11px; text-align: center; }
   /* configuración y arranque */
   #inicio { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--fondo); display: flex; flex-direction: column;
             align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
@@ -134,7 +136,7 @@
     #logo img { height: 40px; }
     .adorno { font-size: 16px; margin: 0 3px; }
     #tema-msg { font-size: 13px; padding: 6px 8px; }
-    .control { font-size: 18px; padding: 7px 4px 6px; }
+    .control { font-size: 16px; padding: 7px 2px; }
     .control span { font-size: 11px; }
     .control.ancho { font-size: 18px; padding: 8px 6px; }
     #ayuda { display: none; }
@@ -213,8 +215,8 @@
       <button id="btn-anterior" class="control" title="Anterior">⏮<span>Anterior</span></button>
       <button id="btn-pausa" class="control principal" title="Pausar">⏸<span>Pausar</span></button>
       <button id="btn-siguiente" class="control" title="Siguiente">⏭<span>Siguiente</span></button>
+      <button id="btn-completa" class="control solo-icono" title="Pantalla completa">⛶</button>
     </div>
-    <div id="controles2"><button id="btn-completa" class="control ancho" title="Pantalla completa">⛶ <span>Pantalla completa</span></button></div>
     <div id="ayuda">Con el control: OK pausa · ◀ ▶ anterior / siguiente</div>
   </div>
 </div>
@@ -1463,7 +1465,8 @@
   }
   function pintarCompleta() {
     var dentro = document.fullscreenElement || document.webkitFullscreenElement;
-    $("btn-completa").innerHTML = dentro ? "🗗 <span>Salir de pantalla completa</span>" : "⛶ <span>Pantalla completa</span>";
+    $("btn-completa").innerHTML = dentro ? "🗗" : "⛶";
+    $("btn-completa").title = dentro ? "Salir de pantalla completa" : "Pantalla completa";
   }
   document.addEventListener("fullscreenchange", pintarCompleta);
   document.addEventListener("webkitfullscreenchange", pintarCompleta);
