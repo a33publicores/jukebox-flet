@@ -1,5 +1,715 @@
 [
  {
+  "video_id": "LEAYnBtzZwQ",
+  "titulo": "BEBE",
+  "canal": "6ix9ine"
+ },
+ {
+  "video_id": "QXAmj5d-uts",
+  "titulo": "De Niña A Mujer",
+  "canal": "Don Omar, Hector El Father"
+ },
+ {
+  "video_id": "6kzPGGiOJKs",
+  "titulo": "Es Mejor Olvidario",
+  "canal": "Zion & Lennox"
+ },
+ {
+  "video_id": "ecfWI-L3Rr0",
+  "titulo": "Me Confundo",
+  "canal": "Mhilo SS"
+ },
+ {
+  "video_id": "ywZtp1cYKQk",
+  "titulo": "Mi Fanatica",
+  "canal": "De La Ghetto"
+ },
+ {
+  "video_id": "gDaS7L96zTU",
+  "titulo": "Que Dios Te Castique",
+  "canal": "Joey Montana"
+ },
+ {
+  "video_id": "u9aCMPBN8Go",
+  "titulo": "Si Antes Te Hubiera Conocido",
+  "canal": "KAROL G"
+ },
+ {
+  "video_id": "BP9Ak_1LtdU",
+  "titulo": "Te Ando Buscando",
+  "canal": "Jowell & Randy"
+ },
+ {
+  "video_id": "qoGt9z07sYE",
+  "titulo": "Terminamos Agresívos",
+  "canal": "Randy"
+ },
+ {
+  "video_id": "7cwpj2IZVs0",
+  "titulo": "Yo Voy A Legar",
+  "canal": "Dj Nelson"
+ },
+ {
+  "video_id": "CcqmAiO8ZHw",
+  "titulo": "YO y TÚ",
+  "canal": "Ovy On The Drums"
+ },
+ {
+  "video_id": "z2XuBkOOhhw",
+  "titulo": "AMISTA",
+  "canal": "Blessd"
+ },
+ {
+  "video_id": "n0a5Efem0-8",
+  "titulo": "Con el Corazón",
+  "canal": "Maluma"
+ },
+ {
+  "video_id": "8H61_9M6IUs",
+  "titulo": "Beéle - top diesel (Performance/Lyrics)",
+  "canal": "BeeleVEVO"
+ },
+ {
+  "video_id": "--h9JNesIUs",
+  "titulo": "Pegaito a la Pared (feat. Plan B)",
+  "canal": "Tego Calderón"
+ },
+ {
+  "video_id": "F1_aOX0acbY",
+  "titulo": "W Sound 05 \"LA PLENA\" - Beéle, Westcol, Ovy On The Drums",
+  "canal": "W Sound"
+ },
+ {
+  "video_id": "YVujgfRS5Uc",
+  "titulo": "Ronca",
+  "canal": "Don Omar"
+ },
+ {
+  "video_id": "DJaEZyOOgfU",
+  "titulo": "La Fuga",
+  "canal": "Daddy Yankee"
+ },
+ {
+  "video_id": "W_waDcvUDtY",
+  "titulo": "Gangsta Zone (Remix)",
+  "canal": "Release"
+ },
+ {
+  "video_id": "Lf566pMNCOw",
+  "titulo": "AMISTA 💔 (VIDEO OFICIAL) | BLESSD ❌ OVY ON THE DRUMS",
+  "canal": "SIEMPRE BLESSD 💙"
+ },
+ {
+  "video_id": "4ejzzT8_AE0",
+  "titulo": "LA VILLA",
+  "canal": "Ryan Castro"
+ },
+ {
+  "video_id": "PUUxVn1RcF4",
+  "titulo": "Don Omar, J King - Blue Zone (Remix) (Official Video)",
+  "canal": "Andres Vela"
+ },
+ {
+  "video_id": "pGs2rETnzoE",
+  "titulo": "Entre Tu y Yo",
+  "canal": "Don Omar"
+ },
+ {
+  "video_id": "xVgjioJJ12M",
+  "titulo": "Al Natural",
+  "canal": "Tego Calderón"
+ },
+ {
+  "video_id": "OX0AfU-pCFQ",
+  "titulo": "Anda Sola",
+  "canal": "Don Omar"
+ },
+ {
+  "video_id": "-vdUTG0iSck",
+  "titulo": "En Su Nota",
+  "canal": "Don Omar"
+ },
+ {
+  "video_id": "wQ78GbiWLoY",
+  "titulo": "Donde Hubo Fuego",
+  "canal": "Daddy Yankee"
+ },
+ {
+  "video_id": "TdImFL-CZIE",
+  "titulo": "Mueve Esa Cola",
+  "canal": "Rolexx"
+ },
+ {
+  "video_id": "JUgXiaLV2Qs",
+  "titulo": "Ella Se Contradice",
+  "canal": "Baby Rasta & Gringo"
+ },
+ {
+  "video_id": "rGS9Os4fgiA",
+  "titulo": "Descontrol (Remix)",
+  "canal": "J-King & Maximan"
+ },
+ {
+  "video_id": "6EtBpwTqL6o",
+  "titulo": "VITAMINA",
+  "canal": "Jombriel"
+ },
+ {
+  "video_id": "2lSKGzz8EaI",
+  "titulo": "Fiel Amiga",
+  "canal": "Daddy Yankee"
+ },
+ {
+  "video_id": "HL9VoQ-er_U",
+  "titulo": "Beéle - no tiene sentido (Video Oficial)",
+  "canal": "BeeleVEVO"
+ },
+ {
+  "video_id": "B6bDkrFLi64",
+  "titulo": "Calor - Nicky Jam x Beéle | Video Oficial",
+  "canal": "NickyJamTV"
+ },
+ {
+  "video_id": "w8l33K5D5CI",
+  "titulo": "Beéle, Ovy On The Drums - mi refe (Video Oficial)",
+  "canal": "BeeleVEVO"
+ },
+ {
+  "video_id": "nN7BmJ72nq4",
+  "titulo": "X TI - Kapo x Feid  (Video Oficial)",
+  "canal": "Kapo"
+ },
+ {
+  "video_id": "yw1BI7OtN_U",
+  "titulo": "Martes de Galería",
+  "canal": "El Roockie"
+ },
+ {
+  "video_id": "AA1lX8m0430",
+  "titulo": "Un Hijo En La Disco (feat. Casa De Leones) [Remix]",
+  "canal": "Jowell & Randy"
+ },
+ {
+  "video_id": "8C5tNbMxTaQ",
+  "titulo": "Ba Ba Bad Remix",
+  "canal": "Kybba"
+ },
+ {
+  "video_id": "6GbYxAYasd8",
+  "titulo": "Cae La Noche (Explicit)",
+  "canal": "Hector & Tito"
+ },
+ {
+  "video_id": "qdi5rOyvvu0",
+  "titulo": "Tu Cuerpo Me Arrebata",
+  "canal": "Don Omar"
+ },
+ {
+  "video_id": "19BSDe_ppQc",
+  "titulo": "Hay Algo En Ti",
+  "canal": "Zion & Lennox"
+ },
+ {
+  "video_id": "1WSUrECDvec",
+  "titulo": "Al Natural (feat. Yandel)",
+  "canal": "Tego Calderón"
+ },
+ {
+  "video_id": "xYQgNZ14G_Q",
+  "titulo": "Me Pones en Tension",
+  "canal": "Zion & Lennox"
+ },
+ {
+  "video_id": "bbO6VNd5FR0",
+  "titulo": "Sandunguera",
+  "canal": "Kino Rankins"
+ },
+ {
+  "video_id": "hkuJJqbolVM",
+  "titulo": "Sexo Seguro",
+  "canal": "Franco \"El Gorilla\""
+ },
+ {
+  "video_id": "-QFk2BZdYso",
+  "titulo": "Vamo a Busal",
+  "canal": "Jowell & Randy"
+ },
+ {
+  "video_id": "mh4hqbkOcSE",
+  "titulo": "Dominicana",
+  "canal": "Tego Calderón"
+ },
+ {
+  "video_id": "Wq7KlT33mGw",
+  "titulo": "DÓNDE - Kapo x Ryan Castro (Video Oficial)",
+  "canal": "Kapo"
+ },
+ {
+  "video_id": "WN46hLQkFq0",
+  "titulo": "Beéle, Quevedo, Ovy on the drums - YO Y TÚ (Letra Oficial / Official Lyrics)",
+  "canal": "Latin Sounds"
+ },
+ {
+  "video_id": "ssVoQ-1GHSs",
+  "titulo": "MI EX TENÍA RAZÓN",
+  "canal": "KAROL G"
+ },
+ {
+  "video_id": "Q_mC8trUV1o",
+  "titulo": "Sensación Del Bloque",
+  "canal": "Release"
+ },
+ {
+  "video_id": "PASU2LNkiSY",
+  "titulo": "Descara (Remix)",
+  "canal": "Yomo"
+ },
+ {
+  "video_id": "9zLWwGQf7v8",
+  "titulo": "Guasa Guasa (feat. Voltio)",
+  "canal": "Tego Calderón"
+ },
+ {
+  "video_id": "FLbq79OlMuM",
+  "titulo": "Entregate",
+  "canal": "Wisin & Yandel"
+ },
+ {
+  "video_id": "NynGMXKfrxw",
+  "titulo": "MIRAME REMIX",
+  "canal": "Blessd"
+ },
+ {
+  "video_id": "L4dPJz5a_Ng",
+  "titulo": "La Ex",
+  "canal": "Alexis & Fido"
+ },
+ {
+  "video_id": "4Kjd6Q8aqn0",
+  "titulo": "Aparentemente (feat. Arcangel & De La Ghetto)",
+  "canal": "Yaga & Mackie"
+ },
+ {
+  "video_id": "SBDTLgASPEM",
+  "titulo": "Eso Ehh..!!!",
+  "canal": "Alexis & Fido"
+ },
+ {
+  "video_id": "p8AMVckwIaU",
+  "titulo": "Se Cree Mala",
+  "canal": "Plan B"
+ },
+ {
+  "video_id": "5w95WJfdoZ4",
+  "titulo": "Somos de Calle",
+  "canal": "Daddy Yankee"
+ },
+ {
+  "video_id": "qjE8PAy_7Z4",
+  "titulo": "Senda Maniatica (Remix)",
+  "canal": "Ñejo & Dalmata"
+ },
+ {
+  "video_id": "p5HNUh7q3jw",
+  "titulo": "El Carnaval",
+  "canal": "Baby Rasta & Gringo"
+ },
+ {
+  "video_id": "YyzpF4ZA9T8",
+  "titulo": "Royal Rumble (Se Van)",
+  "canal": "Daddy Yankee"
+ },
+ {
+  "video_id": "yDlQwGN4ku8",
+  "titulo": "Pa' Que La Pases Bien",
+  "canal": "Arcángel"
+ },
+ {
+  "video_id": "UmhvtEoxJCw",
+  "titulo": "Bien Loco",
+  "canal": "Nova & Jory"
+ },
+ {
+  "video_id": "EiJwi8ttzrM",
+  "titulo": "Mírame",
+  "canal": "Blessd"
+ },
+ {
+  "video_id": "T9KWtVtwwlk",
+  "titulo": "Quiero Sentir Tu Cuerpo",
+  "canal": "Magnate "
+ },
+ {
+  "video_id": "pXRrktWpXHw",
+  "titulo": "Dejame Tocarte",
+  "canal": "J-King & Maximan"
+ },
+ {
+  "video_id": "CBZrj5lqVXU",
+  "titulo": "OJITOS ROJOS (Remix)",
+  "canal": "Blessd"
+ },
+ {
+  "video_id": "jMzxdlTsSoo",
+  "titulo": "DÓNDE",
+  "canal": "Kapo"
+ },
+ {
+  "video_id": "OGVVXJMgmxQ",
+  "titulo": "top diesel",
+  "canal": "Beéle"
+ },
+ {
+  "video_id": "-eFUNYtFtsg",
+  "titulo": "Corazón Roto (Remix)",
+  "canal": "Brray"
+ },
+ {
+  "video_id": "aXdfSK3seLM",
+  "titulo": "Salgo Pa' la Calle",
+  "canal": "Daddy Yankee"
+ },
+ {
+  "video_id": "u2LNJVFzwYY",
+  "titulo": "Saoco",
+  "canal": "Wisin"
+ },
+ {
+  "video_id": "EochZ-iyrqQ",
+  "titulo": "Ryan Castro, Kapo, Gangsta - LA VILLA (Video Oficial) | HOPI SENDÉ",
+  "canal": "Ryan Castro"
+ },
+ {
+  "video_id": "XyJlduaMetw",
+  "titulo": "Linda Estrella (feat. Baby Rasta y Gringo)",
+  "canal": "Noriega"
+ },
+ {
+  "video_id": "aKho-toCrDo",
+  "titulo": "Tu Príncipe",
+  "canal": "Daddy Yankee"
+ },
+ {
+  "video_id": "JtGTM63lt-A",
+  "titulo": "Atrevete",
+  "canal": "Wisin & Yandel"
+ },
+ {
+  "video_id": "KWu8Q_rTXB4",
+  "titulo": "Iglesia Del Perreo",
+  "canal": "Juno"
+ },
+ {
+  "video_id": "H-8d1oDUdSU",
+  "titulo": "Ryan Castro, Dongo - SANKA (Visualizer) | SENDÉ",
+  "canal": "Ryan Castro"
+ },
+ {
+  "video_id": "jxQHd9Y2JWU",
+  "titulo": "quédate",
+  "canal": "Beéle"
+ },
+ {
+  "video_id": "2r7Msa1s8xI",
+  "titulo": "Escándalo",
+  "canal": "Ñengo Flow"
+ },
+ {
+  "video_id": "skGijTp1rqU",
+  "titulo": "Mujeres Talentosas (feat. Lui-G 21 , Ñejo & Dálmata, J Alvarez, Chyno Nyno & Franco)",
+  "canal": "Ñengo Flow"
+ },
+ {
+  "video_id": "rWRc1WpvLEQ",
+  "titulo": "My Space",
+  "canal": "Don Omar"
+ },
+ {
+  "video_id": "2uedZ3fDbPQ",
+  "titulo": "Asesina",
+  "canal": "Aldo Ranks"
+ },
+ {
+  "video_id": "YqUqQbuwUG8",
+  "titulo": "Soltera (W Sound 01)",
+  "canal": "W Sound"
+ },
+ {
+  "video_id": "h3WFI_NIZ2o",
+  "titulo": "Dale Don Dale",
+  "canal": "Don Omar"
+ },
+ {
+  "video_id": "ccvWeM4uyFE",
+  "titulo": "Quizas (Remix)",
+  "canal": "Tony Dize"
+ },
+ {
+  "video_id": "BWV4x6oBTac",
+  "titulo": "Bandida",
+  "canal": "Zion & Lennox"
+ },
+ {
+  "video_id": "qSfxy6cdOXI",
+  "titulo": "A Veces Pienso",
+  "canal": "Casa De Leones"
+ },
+ {
+  "video_id": "dR6MvpVQSZA",
+  "titulo": "Sol, Playa Y Arena",
+  "canal": "Tito el Bambino"
+ },
+ {
+  "video_id": "55fgY31wVis",
+  "titulo": "Aqui Esta Tu Caldo",
+  "canal": "Daddy Yankee"
+ },
+ {
+  "video_id": "8ypev0tIWyk",
+  "titulo": "Yo Te Quiero",
+  "canal": "Wisin & Yandel"
+ },
+ {
+  "video_id": "lTXEfDlNd6Q",
+  "titulo": "Hoy Lo Siento",
+  "canal": "Zion & Lennox"
+ },
+ {
+  "video_id": "5sxwbOeqlPA",
+  "titulo": "Sacala",
+  "canal": "Héctor el Father"
+ },
+ {
+  "video_id": "JNdNJaHPsSM",
+  "titulo": "Bien Loco",
+  "canal": "Release"
+ },
+ {
+  "video_id": "RDG85rUM8_E",
+  "titulo": "Punto Y Aparte",
+  "canal": "Tego Calderón"
+ },
+ {
+  "video_id": "x4k_PNuzDZA",
+  "titulo": "Descara",
+  "canal": "Yomo"
+ },
+ {
+  "video_id": "WLXW4pbUeMk",
+  "titulo": "Blue Zone",
+  "canal": "Don Omar"
+ },
+ {
+  "video_id": "oKfihIsNg80",
+  "titulo": "5 Letras",
+  "canal": "Alexis & Fido"
+ },
+ {
+  "video_id": "sOevdW_9DHk",
+  "titulo": "Fuera Del Planeta (Remix)",
+  "canal": "ELOY"
+ },
+ {
+  "video_id": "oTZh02ubIpc",
+  "titulo": "Guaya Guaya",
+  "canal": "Don Omar"
+ },
+ {
+  "video_id": "igTlq-InJao",
+  "titulo": "Hasta Abajo",
+  "canal": "Don Omar"
+ },
+ {
+  "video_id": "jsGkbodevDY",
+  "titulo": "Acechándote",
+  "canal": "Yaga & Mackie"
+ },
+ {
+  "video_id": "gmvYZwd8ulM",
+  "titulo": "Permítame",
+  "canal": "Tony Dize"
+ },
+ {
+  "video_id": "PttO7DljfEQ",
+  "titulo": "Flow Natural",
+  "canal": "Tito el Bambino"
+ },
+ {
+  "video_id": "ZGXzeoparuo",
+  "titulo": "No Me Dejes Solo",
+  "canal": "Daddy Yankee"
+ },
+ {
+  "video_id": "VBaw5NH_-_c",
+  "titulo": "Chica 10",
+  "canal": "Fusion Perreo"
+ },
+ {
+  "video_id": "ghemlnO0Onk",
+  "titulo": "EXCLUSIVA",
+  "canal": "Ryan Castro"
+ },
+ {
+  "video_id": "8jyucOmdnaA",
+  "titulo": "A Ti No",
+  "canal": "Yaga & Mackie"
+ },
+ {
+  "video_id": "o8TpjVWR-MY",
+  "titulo": "Tengo Tantas Ganas",
+  "canal": "Arcángel"
+ },
+ {
+  "video_id": "EJW04W-fRyc",
+  "titulo": "PUEBLO DE MEDALLO",
+  "canal": "Ryan Castro"
+ },
+ {
+  "video_id": "PZZCpXW1704",
+  "titulo": "SANKA",
+  "canal": "Ryan Castro"
+ },
+ {
+  "video_id": "tNQIziAWwGA",
+  "titulo": "Instagram",
+  "canal": "Blessd"
+ },
+ {
+  "video_id": "gqjhYD35je0",
+  "titulo": "X TI",
+  "canal": "Kapo"
+ },
+ {
+  "video_id": "ggzhoL1uvdc",
+  "titulo": "mi refe",
+  "canal": "Beéle"
+ },
+ {
+  "video_id": "Fx01DGF4KIQ",
+  "titulo": "BOMBASTIKᐸ3",
+  "canal": "Ryan Castro"
+ },
+ {
+  "video_id": "Cl5PyaRcVPo",
+  "titulo": "Cacería",
+  "canal": "Tito el Bambino"
+ },
+ {
+  "video_id": "0YVHnPGeN_k",
+  "titulo": "En la Disco Bailoteo",
+  "canal": "Wisin & Yandel"
+ },
+ {
+  "video_id": "v7a-8MnYeC0",
+  "titulo": "Aventura",
+  "canal": "Luny Tunes"
+ },
+ {
+  "video_id": "vu3LovYcaWY",
+  "titulo": "Basshall Session #1",
+  "canal": "Kybba"
+ },
+ {
+  "video_id": "8wkbBCM9MGU",
+  "titulo": "La Bebe (Remix)",
+  "canal": "Yng Lvcas"
+ },
+ {
+  "video_id": "ffcQBQRE-0I",
+  "titulo": "Trambo",
+  "canal": "Jowell & Randy"
+ },
+ {
+  "video_id": "qOhFXqX-32U",
+  "titulo": "Mayor Que Yo 3",
+  "canal": "Luny Tunes"
+ },
+ {
+  "video_id": "qFHZLVvKYgY",
+  "titulo": "Quien La Vio Llorar",
+  "canal": "Don Omar"
+ },
+ {
+  "video_id": "KQMgUPaEwls",
+  "titulo": "Cuarta Nivel",
+  "canal": "Zion"
+ },
+ {
+  "video_id": "kEezt0FEQJo",
+  "titulo": "Primero Bailalo",
+  "canal": "Jowell & Randy"
+ },
+ {
+  "video_id": "-QLqMM25h8Q",
+  "titulo": "Un Poco Loca (feat. De La Ghetto)",
+  "canal": "Jowell & Randy"
+ },
+ {
+  "video_id": "qGZJEUgnCCY",
+  "titulo": "Ese Amor",
+  "canal": "Jowell & Randy"
+ },
+ {
+  "video_id": "C7Smf12ZbLI",
+  "titulo": "Algo Musical",
+  "canal": "Ñejo & Dalmata"
+ },
+ {
+  "video_id": "zE-s6V51ll4",
+  "titulo": "Machucando",
+  "canal": "Daddy Yankee"
+ },
+ {
+  "video_id": "--5FTxt6dHM",
+  "titulo": "Yo Sigo Aqui",
+  "canal": "Héctor el Father"
+ },
+ {
+  "video_id": "p_-eHLhdF_0",
+  "titulo": "Felina",
+  "canal": "Hector & Tito"
+ },
+ {
+  "video_id": "0cH_f8wIiQs",
+  "titulo": "¿Qué Tengo Que Hacer?",
+  "canal": "Daddy Yankee"
+ },
+ {
+  "video_id": "0hfW3qSeYSU",
+  "titulo": "Ojitos Chiquitos",
+  "canal": "Don Omar"
+ },
+ {
+  "video_id": "zptYtbH9wEY",
+  "titulo": "Para Que Volver",
+  "canal": "Jadiel"
+ },
+ {
+  "video_id": "ntUFt3Qeh8k",
+  "titulo": "Dejale Caer To' El Peso feat. Hector The Father",
+  "canal": "Yomo"
+ },
+ {
+  "video_id": "TGz1wRduPgo",
+  "titulo": "GPS",
+  "canal": "DFZM"
+ },
+ {
+  "video_id": "W-F6sNV0Oys",
+  "titulo": "Puro Guayeteo",
+  "canal": "Wisin"
+ },
+ {
+  "video_id": "0B1ujEFubrE",
+  "titulo": "Nicky Jam x Beéle - Hiekka (Video Oficial)",
+  "canal": "NickyJamTV"
+ },
+ {
+  "video_id": "DKlDd3LAm_Y",
+  "titulo": "Sandunga Tocancipá en Llamas 🔥 | Reggaetón Clásico, Dancehall, Electrónica & Más | DJ David Beltrán",
+  "canal": "DJ DAVID BELTRAN OFICIAL COLOMBIA"
+ },
+ {
   "video_id": "C-u8P6SzocM",
   "titulo": "Amor De Colegio",
   "canal": "Don Omar"
