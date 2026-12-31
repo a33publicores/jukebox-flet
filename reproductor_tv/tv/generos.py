@@ -109,6 +109,12 @@ _ARTISTAS = {
         "plan b", "manuel turizo", "piso 21", "dalex", "lunay", "beele", "kapo", "dfzm",
         "westcol", "hades66", "el alfa", "chencho", "young miko", "quevedo", "casaparlante",
         "mora", "eladio carrion", "justin quiles",
+        "nejo", "la factoria", "eddy lover", "rkm & ken y", "r k m & ken y", "ken y", "gotay",
+        "hector el father", "hector & tito", "big yamo", "baby ranks", "luny tunes", "tainy",
+        "tito el bambino", "randy nota loca", "jowell & randy", "jowell y randy", "nengo flow",
+        "j alvarez", "tony lenta", "kevin roldan", "andy rivera", "aldo ranks", "musicologo y menes",
+        "makano", "alex gargolas", "alexis y fido", "alexis & fido", "casa de leones", "cosculluela",
+        "natti natasha", "tony dize", "yomo", "jadiel", "nova y jory", "eloy", "dy",
     ],
     "mexicana": [
         "los tigres del norte", "vicente fernandez", "christian nodal", "natanael cano",
