@@ -805,9 +805,18 @@ def aleatorio(codigo, antes_de, limite=3000):
     filas = _aleatorio_bar(codigo, antes_de, limite)
     try:
         escogidos = [g.strip() for g in str((control(codigo) or {}).get("generos") or "").split(",")]
-        generos = set(g for g in escogidos if g == "diciembre") | set(_generos_de_temporada())
+        # Cualquier género con catálogo (diciembre, urbano...) entra al relleno del bar que lo
+        # escogió; los artistas ("artista:Nombre") no son géneros. Diciembre además en temporada.
+        generos = set(g for g in escogidos if g and not g.startswith("artista:")) | set(_generos_de_temporada())
         ya = {f["video_id"] for f in filas}
         filas = list(filas) + [dict(c) for c in catalogo(sorted(generos)) if c["video_id"] not in ya]
+        # Las del catálogo de un género (menos diciembre, que se queda como estaba) que el bar ya
+        # tiene en su historial: también cuentan de ese género, aunque por el nombre no se note.
+        marcadas = {c["video_id"]: c["genero"] for c in consultar(
+            "SELECT video_id, genero FROM catalogo WHERE genero NOT IN ('', 'diciembre')")}
+        if marcadas:
+            filas = [({**f, "genero": marcadas[f["video_id"]]}
+                      if f["video_id"] in marcadas and not f.get("genero") else f) for f in filas]
     except Exception as ex:
         print(f"⚠️ catálogo en el relleno: {ex}")
     fuera = ids_eliminadas()

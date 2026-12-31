@@ -1130,6 +1130,7 @@ def canciones_view(page, buscar="", ver_eliminadas=False):
     el código del video)."""
     if not _es_super(page):
         return super_login_view(page)
+    from services import generos as G
     from services import volumen
     _preparar(page)
     try:
@@ -1167,7 +1168,7 @@ def canciones_view(page, buscar="", ver_eliminadas=False):
         detalles = [f"{f['canal']}" if f["canal"] else "",
                     f"{f['bytes'] / 1048576:.0f} MB" if f["bytes"] else "",
                     f"pedida {f['veces']} {'vez' if f['veces'] == 1 else 'veces'}" if f["veces"] else "",
-                    "🎄 Diciembre" if f["genero"] == "diciembre" else "",
+                    G.NOMBRES.get(f["genero"], "") if f["genero"] else "",
                     "🔊 sin medir" if f["lufs"] is None else
                     f"🔊 se baja al {int(fac * 100)}%" if fac < 0.99 else "🔊 volumen normal"]
         return ft.Container(
