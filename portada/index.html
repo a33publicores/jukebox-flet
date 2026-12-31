@@ -155,13 +155,28 @@
   .codigo { display: inline-block; font-weight: 800; color: var(--cian); background: rgba(34, 211, 238, .1); border: 1px solid rgba(34, 211, 238, .4); border-radius: 8px; padding: 0 8px; letter-spacing: .5px; }
   .numero { color: var(--texto); font-weight: 700; }
 
-  /* Clientes */
-  .cliente { border: 1.5px dashed #2A3A63; border-radius: 24px; padding: 30px; display: flex; flex-wrap: wrap; gap: 18px; align-items: center; justify-content: space-between; }
-  .cliente h3 { margin: 0 0 6px; font-size: 22px; }
-  .cliente p { margin: 0; color: var(--suave); }
-  .cliente form { display: flex; flex-wrap: wrap; gap: 10px; }
-  .cliente label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .cliente input { font: inherit; font-size: 17px; width: 170px; padding: 12px 16px; border-radius: 12px; border: 1.5px solid #2A3A63; background: #0B1328; color: var(--texto); letter-spacing: .1em; }
+  /* Código del lugar: arriba de todo, es lo primero que busca un cliente */
+  .entrada { position: relative; max-width: 780px; margin: 0 auto; padding: 32px 20px 0; scroll-margin-top: 96px; }
+  .entrada-caja { text-align: center; background: linear-gradient(160deg, #15244D, var(--tarjeta) 58%); border: 2px solid var(--cian); border-radius: 26px; padding: 28px 28px 24px; box-shadow: 0 0 0 6px rgba(34,211,238,.08), 0 26px 70px rgba(34,211,238,.16); }
+  .entrada-etiqueta { margin: 0; color: var(--cian); font-weight: 800; letter-spacing: .14em; font-size: 13px; text-transform: uppercase; }
+  .entrada-titulo { margin: 10px 0 0; font-size: clamp(24px, 4.6vw, 34px); font-weight: 800; line-height: 1.15; text-wrap: balance; }
+  .entrada-sub { margin: 10px 0 0; color: var(--suave); font-size: 16px; line-height: 1.5; }
+  .entrada form { margin: 22px auto 0; max-width: 470px; text-align: left; }
+  .entrada label { display: block; margin: 0 0 8px; font-weight: 700; font-size: 16px; }
+  .entrada-campo { display: flex; flex-wrap: wrap; gap: 10px; }
+  .entrada input { flex: 1 1 180px; min-width: 0; font: inherit; font-size: 28px; font-weight: 800; text-align: center; letter-spacing: .2em; padding: 12px 14px; border-radius: 14px; border: 2px solid #2A3A63; background: #0B1328; color: var(--texto); }
+  .entrada input::placeholder { color: #5A678F; font-weight: 600; letter-spacing: .08em; }
+  .entrada input:focus { border-color: var(--cian); }
+  .entrada input[aria-invalid="true"] { border-color: #F87171; }
+  .entrada .boton { flex: 1 1 150px; font-size: 20px; padding: 14px 22px; border-radius: 14px; }
+  .entrada-error { margin: 10px 0 0; color: #FCA5A5; font-weight: 700; line-height: 1.4; }
+  .entrada-ayuda { margin: 22px auto 0; padding-top: 18px; border-top: 1px solid #24345C; text-align: left; }
+  .entrada-ayuda > p { margin: 0 0 12px; text-align: center; font-weight: 800; font-size: 16px; }
+  .entrada-ayuda ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .entrada-ayuda li { display: flex; gap: 12px; align-items: flex-start; color: var(--suave); font-size: 15px; line-height: 1.45; }
+  .entrada-ayuda li strong { display: block; color: var(--texto); }
+  .entrada-ayuda svg { flex: 0 0 30px; width: 30px; height: 30px; margin-top: 1px; }
+  .entrada + .titular { padding-top: 44px; }
 
   footer { border-top: 1px solid #1C2848; padding: 30px 20px calc(30px + env(safe-area-inset-bottom, 0px)); text-align: center; color: var(--tenue); font-size: 14px; display: flex; flex-direction: column; gap: 8px; }
 
@@ -170,9 +185,9 @@
     .barra { flex-direction: column; justify-content: center; gap: 10px; }
     nav { width: 100%; max-width: 360px; flex-wrap: nowrap; justify-content: center; gap: 10px; }
     nav .boton { flex: 1 1 0; }
-    .cliente { justify-content: center; text-align: center; }
-    .cliente form { justify-content: center; width: 100%; }
-    .cliente input { flex: 1 1 140px; min-width: 0; }
+    .entrada { padding-top: 20px; }
+    .entrada-caja { padding: 22px 18px 20px; border-radius: 22px; }
+    .entrada + .titular { padding-top: 32px; }
     .titular { padding-top: 48px; }
     section.bloque { padding-block: 60px; }
   }
@@ -200,6 +215,35 @@
 
 <main>
 <div class="portada">
+  <section class="entrada" id="codigo" aria-labelledby="entrada-titulo">
+    <div class="entrada-caja">
+      <p class="entrada-etiqueta">¿Estás en un bar o discoteca?</p>
+      <p class="entrada-titulo" id="entrada-titulo">Escribe el código del lugar y pide tu canción</p>
+      <p class="entrada-sub">Así eliges la música que suena en el bar. No necesitas crear cuenta.</p>
+      <form id="form-bar" novalidate>
+        <label for="codigo-bar">Código del lugar</label>
+        <div class="entrada-campo">
+          <input id="codigo-bar" name="codigo" inputmode="numeric" autocomplete="off" enterkeyhint="go" maxlength="8" placeholder="Ej: 1234" aria-describedby="entrada-error">
+          <button class="boton boton-cian" type="submit">Entrar →</button>
+        </div>
+        <p class="entrada-error" id="entrada-error" role="alert" hidden></p>
+      </form>
+      <div class="entrada-ayuda">
+        <p>¿Dónde encuentro el código?</p>
+        <ul>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"></path></svg>
+            <span><strong>En el QR de tu mesa</strong>Si lo escaneas con la cámara del celular, entras directo sin escribir nada.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>
+            <span><strong>Con el administrador del bar</strong>Pídeselo: es un número corto, por ejemplo 1234.</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <div class="titular">
     <img src="/portada/logo.png" alt="PlayBar GO" width="190" height="127">
     <h1>El DJ de tu bar, <span>en el celular</span> de cada cliente</h1>
@@ -219,7 +263,7 @@
       <span class="detalle">Compra tu plan, crea tu usuario y recibe el código de tu bar al instante.</span>
       <span class="ir">Comprar →</span>
     </a>
-    <a class="acceso" href="#pedir">
+    <a class="acceso" href="#codigo">
       <svg viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.8" aria-hidden="true"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
       <strong>Pedir música</strong>
       <span class="detalle">¿Estás en un bar? Escanea el QR de tu mesa o escribe el código del lugar.</span>
@@ -334,21 +378,6 @@
   </div>
 </section>
 
-<section class="bloque" id="pedir" style="padding-top: 0;">
-  <div class="ancho">
-    <div class="cliente">
-      <div>
-        <h3>¿Estás en un bar y quieres poner música?</h3>
-        <p>Escanea el QR de tu mesa o escribe aquí el código del lugar. No necesitas cuenta.</p>
-      </div>
-      <form id="form-bar">
-        <label for="codigo-bar">Código del lugar</label>
-        <input id="codigo-bar" name="codigo" inputmode="numeric" pattern="[0-9]{3,8}" maxlength="8" placeholder="Código" required>
-        <button class="boton boton-cian" type="submit">Entrar</button>
-      </form>
-    </div>
-  </div>
-</section>
 </main>
 
 <footer>
@@ -358,11 +387,33 @@
 
 <script>
   // Código del lugar -> /bar/1234 (la app de los clientes)
-  document.getElementById('form-bar').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var codigo = (document.getElementById('codigo-bar').value || '').replace(/\D/g, '');
-    if (codigo) window.location.href = '/bar/' + codigo;
-  });
+  (function () {
+    var form = document.getElementById('form-bar');
+    var campo = document.getElementById('codigo-bar');
+    var aviso = document.getElementById('entrada-error');
+    function mostrar(texto) {
+      aviso.textContent = texto; aviso.hidden = false;
+      campo.setAttribute('aria-invalid', 'true'); campo.focus();
+    }
+    function ocultar() { aviso.hidden = true; campo.removeAttribute('aria-invalid'); }
+    campo.addEventListener('input', function () {
+      var limpio = campo.value.replace(/\D/g, '');  // solo números
+      if (limpio !== campo.value) campo.value = limpio;
+      ocultar();
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var codigo = (campo.value || '').replace(/\D/g, '');
+      if (!codigo) return mostrar('Escribe el código del lugar. Son solo números, por ejemplo 1234.');
+      if (codigo.length < 3) return mostrar('El código tiene al menos 3 números. Revísalo en el QR de tu mesa o pídeselo al administrador.');
+      window.location.href = '/bar/' + codigo;
+    });
+    // La tarjeta "Pedir música" sube hasta este campo y deja el cursor listo para escribir
+    var tarjeta = document.querySelector('a[href="#codigo"]');
+    if (tarjeta) tarjeta.addEventListener('click', function () {
+      setTimeout(function () { campo.focus({ preventScroll: true }); }, 450);
+    });
+  })();
 
   // Los videos se reproducen solos solo cuando se ven (y nunca si la persona pidió menos movimiento)
   (function () {
