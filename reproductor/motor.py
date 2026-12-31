@@ -1025,6 +1025,34 @@ class Motor:
             self._marcas.add(t)
             t.add_done_callback(self._marcas.discard)
 
+    def puede_mezclar(self, ruta):
+        """¿Se puede hacer la mezcla tipo DJ hacia `ruta` (la siguiente ya lista)? Solo si el
+        bar la prendió en el panel, suena relleno, la siguiente también es relleno (ningún
+        pedido esperando), ya está descargada y las dos son del mismo género. Ante cualquier
+        duda: no (y la canción cambia normal, como siempre)."""
+        try:
+            control = (self.snap.control if self.snap else {}) or {}
+            if control.get("mezcla") is not True:
+                return False
+            if self.espejo or self.bloqueado or self.pausado or self.actual is None or not self.relleno:
+                return False
+            prox = self._proxima(self.snap)
+            if prox is None or getattr(prox, "fila", None) is not None:
+                return False
+            lista = self.desc.ruta(prox.video_id)
+            if not lista or not ruta:
+                return False
+            if os.path.normcase(os.path.abspath(str(lista))) != os.path.normcase(os.path.abspath(str(ruta))):
+                return False
+            from services.generos import clasificar
+
+            def genero(i):
+                return getattr(i, "genero", "") or clasificar(i.titulo, i.canal)
+            ga, gb = genero(self.actual), genero(prox)
+            return ga == gb and ga not in ("", "otros")
+        except Exception:
+            return False
+
     def _proxima(self, snap):
         """La canción que sonará cuando termine la actual (misma regla que _decidir)."""
         if snap is None:

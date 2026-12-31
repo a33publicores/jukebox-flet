@@ -168,8 +168,10 @@ class Pantalla:
         self.fundido = Fundido(self.video, mezcla=self.video_mezcla, siguiente=self._ruta_siguiente,
                                saltar=self.ir_a, pos_mezcla=self._pos_mezcla,
                                volumen_de=self._volumen_de, pos_principal=self._pos_principal,
-                               informar=self._informar)
+                               informar=self._informar, permitir=self._permitir_mezcla,
+                               ritmo_de=self._ritmo_de)
         self._volumenes = {}  # video_id -> volumen parejo (lo mide el servidor)
+        self._ritmos = {}     # video_id -> {"bpm", "fin"} (o None: no medido) para la mezcla
         self.tema = TemaApp(FONDO)  # tema de temporada (Navidad, Halloween...)
         self.dur = 0.0
         self.pos = 0.0
@@ -304,7 +306,8 @@ class Pantalla:
         if int(pos) == self._ult_seg:  # actualiza la pantalla 1 vez por segundo
             return
         self._ult_seg = int(pos)
-        self.fundido.posicion(pos, self.dur, bool(self.motor and self.motor.pausado))
+        self.fundido.posicion(pos, self.dur, bool(self.motor and self.motor.pausado),
+                              actual=self.fuente[self.cur] if self._lista_armada else None)
         if self.dur <= 0:
             try:
                 self.dur = _segundos(await self.video.get_duration())
@@ -455,6 +458,39 @@ class Pantalla:
         """Archivo de la canción que ya quedó lista para sonar después (o None)."""
         sig = (self.cur + 1) % PUESTOS
         return self.fuente[sig] if self._lista_armada and self.anticipada[sig] else None
+
+    def _permitir_mezcla(self, ruta):
+        """La mezcla tipo DJ hacia `ruta`: la decide el motor (panel, relleno, mismo género)."""
+        return bool(self.motor is not None and self.motor.puede_mezclar(ruta))
+
+    def _ritmo_de(self, ruta):
+        """Ritmo medido por el servidor ({"bpm", "fin"}) o None. Si todavía no se preguntó, se
+        pide en segundo plano (la mezcla se decide unos segundos después: para entonces ya está)."""
+        try:
+            vid = Path(str(ruta)).stem
+        except Exception:
+            return None
+        if not vid or self.motor is None:
+            return None
+        if vid not in self._ritmos:
+            self._ritmos[vid] = None
+            if len(self._ritmos) > 3000:
+                self._ritmos.clear()
+            try:
+                asyncio.ensure_future(self._pedir_ritmo(vid))
+            except RuntimeError:
+                pass
+        return self._ritmos.get(vid)
+
+    async def _pedir_ritmo(self, vid):
+        try:
+            api = self.motor.backend.api
+            d = await asyncio.to_thread(api.volumen, [vid]) if hasattr(api, "volumen") else {}
+            r = (d.get("ritmo") or {}).get(vid)
+            if isinstance(r, dict):
+                self._ritmos[vid] = r
+        except Exception:
+            pass
 
     async def _volumen_de(self, video_id):
         """Volumen parejo de una canción (1 = sin cambio). Se pregunta a la API una vez."""

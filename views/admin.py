@@ -435,6 +435,29 @@ def admin_view(page, codigo, nombre, logo):
         value=ruleta_activa, active_color="#00D4FF", on_change=cambiar_ruleta,
         label_text_style=ft.TextStyle(color="white", size=14))
 
+    try:
+        mezcla_activa = (_db_vol.control(codigo) or {}).get("mezcla") is True
+    except Exception:
+        mezcla_activa = False
+
+    def cambiar_mezcla(e):
+        valor = bool(e.control.value)
+
+        def tarea():
+            try:
+                from services import db as _db
+                _db.poner_mezcla(codigo, valor)
+            except Exception as ex:
+                print(f"⚠️ No se pudo guardar la mezcla: {ex}")
+        threading.Thread(target=tarea, daemon=True).start()
+
+    # Mezcla tipo DJ: solo entre canciones de relleno del mismo género (ver reproductor/fundido.py).
+    # Apagada, todo suena como siempre. Necesita el reproductor de PC 1.1.43 / TV 0.2.30 o más nuevo.
+    control_mezcla = ft.Switch(
+        label="Mezcla tipo DJ entre canciones de relleno del mismo género",
+        value=mezcla_activa, active_color="#00D4FF", on_change=cambiar_mezcla,
+        label_text_style=ft.TextStyle(color="white", size=14))
+
     def contar_generos():
         """Cuántas canciones del historial hay de cada género y de cada artista."""
         t_inicio = time.time()
@@ -501,6 +524,7 @@ def admin_view(page, codigo, nombre, logo):
                 ft.Text("🔊 VOLUMEN DEL BAR", color="#94A3B8", size=13, weight=ft.FontWeight.BOLD),
                 control_volumen,
                 control_ruleta,
+                control_mezcla,
                 ft.Text("PLAYLIST · ⏫ de primera · ⬆⬇ mover · 🗑 quitar", color="#94A3B8",
                         size=13, weight=ft.FontWeight.BOLD),
                 lista,

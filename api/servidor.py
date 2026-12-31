@@ -246,7 +246,9 @@ def volumen_(request, cli, cuerpo):
     ids = [i for i in (request.query_params.get("ids") or "").split(",") if i]
     reales = {i: duplicados.principal(i) for i in ids}  # repetida: el volumen de la que quedó
     f = volumen.factores(set(reales.values()))
-    return JSONResponse({"ok": True, "volumen": {i: f[p] for i, p in reales.items() if p in f}})
+    r = volumen.ritmos(set(reales.values()))  # ritmo para la mezcla tipo DJ (los viejos lo ignoran)
+    return JSONResponse({"ok": True, "volumen": {i: f[p] for i, p in reales.items() if p in f},
+                         "ritmo": {i: r[p] for i, p in reales.items() if p in r}})
 
 
 @_protegido

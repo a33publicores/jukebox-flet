@@ -164,6 +164,9 @@ ESQUEMA = [
     "ALTER TABLE control ADD COLUMN IF NOT EXISTS volumen INTEGER NOT NULL DEFAULT 100",
     # ruleta "a la suerte" en la pantalla del bar (se apaga por bar desde el panel)
     "ALTER TABLE control ADD COLUMN IF NOT EXISTS ruleta BOOLEAN NOT NULL DEFAULT TRUE",
+    # Mezcla tipo DJ entre canciones de relleno (ver reproductor/fundido.py). Nace APAGADA en
+    # todos los bares: solo se prende por bar desde el panel.
+    "ALTER TABLE control ADD COLUMN IF NOT EXISTS mezcla BOOLEAN NOT NULL DEFAULT FALSE",
     "ALTER TABLE planes ADD COLUMN IF NOT EXISTS promo_pagos INTEGER NOT NULL DEFAULT 0",
     # Promociones del super (🔥 Promociones): se prende o apaga, con su texto y fecha final
     # opcional (AAAA-MM-DD). Nace apagada, así que la promoción que hubiera queda retirada.
@@ -252,6 +255,11 @@ ESQUEMA = [
         clave TEXT PRIMARY KEY,
         valor TEXT NOT NULL DEFAULT ''
     )""",
+    # Ritmo de cada canción para la mezcla tipo DJ (ver services/ritmo.py): pulso y segundo
+    # en que termina la música. NULL = todavía no medido (la mezcla usa los valores de siempre).
+    "ALTER TABLE volumenes ADD COLUMN IF NOT EXISTS bpm DOUBLE PRECISION",
+    "ALTER TABLE volumenes ADD COLUMN IF NOT EXISTS fin DOUBLE PRECISION",
+    "ALTER TABLE volumenes ADD COLUMN IF NOT EXISTS ritmo_medido BOOLEAN NOT NULL DEFAULT FALSE",
 ]
 
 
@@ -949,6 +957,12 @@ def poner_volumen(codigo, volumen):
 def poner_ruleta(codigo, activa):
     _asegurar_control(codigo)
     ejecutar("UPDATE control SET ruleta = %s WHERE codigo = %s", (bool(activa), str(codigo)))
+
+
+def poner_mezcla(codigo, activa):
+    """Mezcla tipo DJ del bar (apagada = las canciones cambian normal, como siempre)."""
+    _asegurar_control(codigo)
+    ejecutar("UPDATE control SET mezcla = %s WHERE codigo = %s", (bool(activa), str(codigo)))
 
 
 def enviar_comando(codigo, comando, param=""):

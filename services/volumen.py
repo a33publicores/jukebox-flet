@@ -58,6 +58,16 @@ def factor(lufs):
     return round(max(MINIMO, min(1.0, 10 ** ((OBJETIVO_LUFS - float(lufs)) / 20))), 3)
 
 
+def ritmos(ids):
+    """{video_id: {"bpm", "fin"}} de las canciones con el ritmo ya medido (para la mezcla)."""
+    ids = [str(i) for i in ids if i][:60]
+    if not ids:
+        return {}
+    filas = db.consultar("""SELECT video_id, bpm, fin FROM volumenes
+                            WHERE video_id = ANY(%s) AND (bpm IS NOT NULL OR fin IS NOT NULL)""", (ids,))
+    return {f["video_id"]: {"bpm": f["bpm"], "fin": f["fin"]} for f in filas}
+
+
 def factores(ids):
     """{video_id: factor} de las canciones ya medidas (las que no están, no vienen)."""
     ids = [str(i) for i in ids if i][:60]
@@ -97,11 +107,18 @@ def medir(video_id):
                 for trozo in r.iter_content(512 * 1024):
                     f.write(trozo)
         lufs = medir_archivo(ruta)
-    db.ejecutar("""INSERT INTO volumenes (video_id, lufs, medido) VALUES (%s, %s, %s)
-                   ON CONFLICT (video_id) DO UPDATE SET lufs = EXCLUDED.lufs, medido = EXCLUDED.medido""",
-                (video_id, lufs, time.time()))
+        try:  # con el mismo archivo, el ritmo para la mezcla tipo DJ
+            from services import ritmo
+            r = ritmo.analizar(ruta, _ffmpeg())
+        except Exception:
+            r = {"bpm": None, "fin": None}
+    db.ejecutar("""INSERT INTO volumenes (video_id, lufs, medido, bpm, fin, ritmo_medido)
+                   VALUES (%s, %s, %s, %s, %s, TRUE)
+                   ON CONFLICT (video_id) DO UPDATE SET lufs = EXCLUDED.lufs, medido = EXCLUDED.medido,
+                     bpm = EXCLUDED.bpm, fin = EXCLUDED.fin, ritmo_medido = TRUE""",
+                (video_id, lufs, time.time(), r.get("bpm"), r.get("fin")))
     if lufs is not None:
-        print(f"🔊 Volumen {video_id}: {lufs:.1f} LUFS → x{factor(lufs)}")
+        print(f"🔊 Volumen {video_id}: {lufs:.1f} LUFS → x{factor(lufs)} · ritmo {r.get('bpm')} bpm, fin {r.get('fin')} s")
     return lufs is not None
 
 
@@ -118,12 +135,16 @@ def _pendiente():
                       LEFT JOIN volumenes v ON v.video_id = c.video_id
                       WHERE v.video_id IS NULL OR (v.lufs IS NULL AND v.medido < %s)
                       LIMIT 1""", (time.time() - REINTENTAR_CATALOGO_SEG,))
+    if not f:  # por último, las ya medidas de antes que todavía no tienen el ritmo
+        f = db.uno("""SELECT video_id FROM volumenes
+                      WHERE lufs IS NOT NULL AND NOT ritmo_medido LIMIT 1""")
     return f["video_id"] if f else None
 
 
 def _marcar_intento(video_id):
     db.ejecutar("""INSERT INTO volumenes (video_id, lufs, medido) VALUES (%s, NULL, %s)
-                   ON CONFLICT (video_id) DO UPDATE SET medido = EXCLUDED.medido""",
+                   ON CONFLICT (video_id) DO UPDATE SET medido = EXCLUDED.medido,
+                     ritmo_medido = volumenes.ritmo_medido OR volumenes.lufs IS NOT NULL""",
                 (video_id, time.time()))
 
 

@@ -7,16 +7,26 @@ así se oyen las dos a la vez, como un DJ. Cuando la primera termina, el video p
 pasa a la siguiente y salta justo a la parte donde iba el escondido (no se nota el cambio),
 y el escondido se calla.
 
-Sin mezcla (TV básicos, o si la siguiente no está lista): la que termina baja de volumen y
-la siguiente entra suave.
+Cuándo mezcla (lo decide el reproductor con `permitir(ruta)`, ver Motor.puede_mezclar): solo
+si el bar prendió "Mezcla tipo DJ" en el panel, las dos son de relleno (no un pedido), del mismo
+género y la siguiente ya está descargada. Si no, las canciones cambian NORMAL, como siempre: sin
+subir ni bajar el volumen (lo que falló en octubre fue justamente esa subida y bajada).
+
+Seguros: al terminar cada mezcla el volumen queda fijo en 100; un temporizador lo vuelve a poner
+si algo se quedó a medias; si la siguiente cambia en plena mezcla (llegó un pedido), se corta la
+mezcla y el volumen vuelve de una. Ninguna falla deja una canción callada o sin cambiar.
+
+Ritmo (lo mide el servidor, ver services/ritmo.py): la mezcla arranca antes del final de la
+MÚSICA (no sobre el silencio del final del video) y dura más si las dos tienen pulso parecido.
 """
 import asyncio
 import os
 from pathlib import Path
 
-MEZCLA_ACTIVA = False  # en pausa: las canciones cambian normal, sin subir ni bajar el volumen
 SALIDA_SEG = 8.0   # cuánto dura la mezcla (la que termina baja en estos últimos segundos)
-ENTRADA_SEG = 5.0  # sin mezcla: la que empieza sube en 5 s
+SALIDA_CORTA_SEG = 5.0  # si el pulso de las dos no se parece (o no está medido): más corta
+COLA_MAX_SEG = 15.0     # se usa el "fin de la música" medido solo si el silencio del final es corto
+SEGURO_SEG = 20.0       # pasado esto sin terminar la mezcla, todo vuelve a la normalidad
 PASO_SEG = 0.25
 RELEVO_ADELANTO_SEG = 0.7  # el principal salta este poco más adelante que el escondido...
 RELEVO_ESPERA_SEG = 0.8    # ...y en este tiempo ya está sonando justo donde va el escondido
@@ -63,7 +73,7 @@ def _mismo(a, b):
 
 class Fundido:
     def __init__(self, video, mezcla=None, siguiente=None, saltar=None, pos_mezcla=None,
-                 volumen_de=None, pos_principal=None, informar=None):
+                 volumen_de=None, pos_principal=None, informar=None, permitir=None, ritmo_de=None):
         """`mezcla`: segundo video (escondido) para que suenen las dos a la vez. `siguiente()`:
         ruta del archivo de la canción que sigue (o None si no está lista). `saltar(seg)`:
         lleva el video principal a ese segundo. `pos_mezcla()`: en qué segundo va el escondido."""
@@ -74,6 +84,11 @@ class Fundido:
         self.pos_mezcla = pos_mezcla
         self.pos_principal = pos_principal  # async: en qué segundo va el principal
         self.informar = informar  # informar(texto): aviso a los registros del servidor
+        # permitir(ruta) -> True solo si esta vez se puede mezclar (ver Motor.puede_mezclar).
+        # Sin él, nunca se mezcla: las canciones cambian normal.
+        self.permitir = permitir
+        # ritmo_de(ruta) -> {"bpm", "fin"} medido por el servidor (o None si no se sabe)
+        self.ritmo_de = ritmo_de
         # Volumen parejo: `volumen_de(video_id)` (async) -> cuánto bajar esa canción (1 = igual)
         self.volumen_de = volumen_de
         self.ganancia = 1.0
@@ -88,6 +103,15 @@ class Fundido:
         self._tarea = None
 
     # ------------------------------------------------------------ volumen
+    def _forzar(self):
+        """Volumen normal sí o sí (aunque crea que ya está): el principal en 100 y el escondido
+        en 0. Se usa al terminar cada mezcla y en los seguros."""
+        self.vol = -1
+        self._poner(100)
+        if self.mezcla is not None:
+            self.vol_mezcla = -1
+            self._poner_mezcla(0)
+
     def _poner(self, v):
         v = int(max(0, min(100, round(v))))
         if v == self.vol:
@@ -180,10 +204,25 @@ class Fundido:
             await self.mezcla.play()
             print(f"🎚️ Mezcla: la siguiente ya suena por debajo ({segundos:.0f} s)")
             self._rampa(0, segundos, hasta_mezcla=100)
+            asyncio.ensure_future(self._seguro(vuelta, segundos))
         except Exception as ex:
-            print(f"⚠️ Mezcla: no se pudo arrancar la siguiente ({ex}); se hace solo fundido")
+            print(f"⚠️ Mezcla: no se pudo arrancar la siguiente ({ex}); cambia normal")
             self.mezclando = None
-            self._rampa(0, segundos)
+            self.saliendo = False
+            self._cancelar()
+            self._parar_mezcla_luego()
+            self._forzar()
+
+    async def _seguro(self, vuelta, segundos):
+        """Temporizador de seguridad: si la mezcla no terminó como debía (la canción no cambió,
+        o quedó algo a medias), el volumen vuelve a la normalidad y el escondido se calla."""
+        await asyncio.sleep(segundos + SEGURO_SEG)
+        if vuelta == self._vuelta and (self.saliendo or self.mezcla_sonando):
+            print("🛟 Mezcla: no terminó a tiempo; vuelve el volumen normal")
+            self.normal()
+        elif vuelta != self._vuelta and not self.mezcla_sonando and self.vol < 100 \
+                and (self._tarea is None or self._tarea.done()):
+            self._forzar()
 
     async def _relevo(self):
         """Terminó la primera y el principal ya tiene la siguiente. El escondido SIGUE sonando
@@ -240,10 +279,10 @@ class Fundido:
                     pass
         except Exception as ex:
             print(f"⚠️ Mezcla: relevo ({ex})")
-            self._poner(100)
         finally:
             self._velocidad(1.0)  # (también si la cambiaron a mitad del relevo)
         await self.parar_mezcla()
+        self._forzar()  # pase lo que pase, la canción nueva queda sonando a volumen normal
 
     async def _diferencia(self):
         """Cuánto va adelantado el principal respecto al escondido (segundos; negativo: atrasado).
@@ -285,11 +324,6 @@ class Fundido:
         """Empezó otra canción en el principal (`ruta`: su archivo)."""
         self.saliendo = False
         self._vuelta += 1
-        if not MEZCLA_ACTIVA:
-            self._cancelar()
-            self._parar_mezcla_luego()
-            self._poner(100)
-            return
         if self.mezclando and ruta and _mismo(ruta, self.mezclando):
             try:
                 self._cancelar()
@@ -299,33 +333,63 @@ class Fundido:
                 pass
         # Otra canción (la pasaron a mano, o la siguiente no era la que se mezclaba): se corta
         # todo lo de antes, incluido un relevo a medias, para que no siga sonando por debajo.
+        # Entra a volumen normal de una (sin subir de a poco).
         self._cancelar()
         self._parar_mezcla_luego()
-        self._poner(5)
-        self._rampa(100, ENTRADA_SEG)
+        self._forzar()
 
-    def posicion(self, pos, dur, pausado=False):
-        """Cada segundo: al acercarse el final, arranca la mezcla (o el fundido)."""
-        if pausado or dur < 40 or not MEZCLA_ACTIVA:
+    def _ritmo(self, ruta):
+        try:
+            return (self.ritmo_de(ruta) if (self.ritmo_de and ruta) else None) or {}
+        except Exception:
+            return {}
+
+    def _plan(self, dur, actual, ruta):
+        """(segundo en que termina la música, cuánto dura la mezcla) para esta pasada."""
+        r_act, r_sig = self._ritmo(actual), self._ritmo(ruta)
+        fin = r_act.get("fin")
+        fin = float(fin) if fin and 40 < float(fin) <= dur and dur - float(fin) <= COLA_MAX_SEG else dur
+        largo = SALIDA_CORTA_SEG
+        a, b = r_act.get("bpm"), r_sig.get("bpm")
+        if a and b and any(abs(float(a) - float(b) * f) <= 0.08 * float(a) for f in (1.0, 2.0, 0.5)):
+            largo = SALIDA_SEG
+        return fin, largo
+
+    def posicion(self, pos, dur, pausado=False, actual=None):
+        """Cada segundo: al acercarse el final, arranca la mezcla SOLO si esta vez se permite
+        (ver permitir); si no, no se toca el volumen y la canción cambia normal."""
+        if pausado or dur < 40:
             return
-        quedan = dur - pos
-        if self.saliendo and quedan > SALIDA_SEG + 2:
+        if self.saliendo and self.mezclando and self.siguiente and not _mismo(self.siguiente() or "", self.mezclando):
+            # la siguiente cambió en plena mezcla (llegó un pedido): se corta y vuelve el volumen
+            print("🎚️ Mezcla: la siguiente cambió; se corta la mezcla")
+            self.normal()
+            return
+        if self.saliendo and dur - pos > SALIDA_SEG + COLA_MAX_SEG + 2:
             self.normal()  # la adelantaron hacia atrás (televisor espejo): vuelve el volumen
-        elif not self.saliendo and quedan <= SALIDA_SEG and pos > 10:
-            self.saliendo = True
-            segundos = max(1.0, quedan - 0.3)
-            ruta = self.siguiente() if (self.mezcla is not None and self.siguiente) else None
+            return
+        if not self.saliendo and pos > 10 and self.mezcla is not None and self.siguiente \
+                and self.permitir is not None and dur - pos <= SALIDA_SEG + COLA_MAX_SEG:
+            ruta = self.siguiente()
             if ruta:
-                try:
-                    asyncio.ensure_future(self._empezar_mezcla(ruta, segundos))
-                    return
-                except RuntimeError:
-                    pass
-            print(f"🎚️ Mezcla: baja el volumen (quedan {quedan:.1f} s de {dur:.0f} s)")
-            self._rampa(0, segundos)
-        elif (not self.saliendo and self.vol < 100 and pos > ENTRADA_SEG + 2
-              and (self._tarea is None or self._tarea.done())):
-            self._poner(100)  # seguro: el volumen nunca se queda bajo a mitad de canción
+                fin, largo = self._plan(dur, actual, ruta)
+                quedan = fin - pos
+                if quedan <= largo:
+                    self.saliendo = True  # (se decide una sola vez por canción)
+                    try:
+                        ok = bool(self.permitir(ruta))
+                    except Exception:
+                        ok = False
+                    if ok:
+                        try:
+                            asyncio.ensure_future(self._empezar_mezcla(ruta, max(1.0, quedan - 0.3)))
+                            return
+                        except RuntimeError:
+                            pass
+                    return  # no se mezcla: la canción termina y cambia normal
+        if (not self.saliendo and self.vol < 100 and pos > 3
+                and (self._tarea is None or self._tarea.done())):
+            self._forzar()  # seguro: el volumen nunca se queda bajo a mitad de canción
 
     def normal(self):
         """Pausa/reanudar o la adelantaron: volumen normal de una y sin mezcla."""
