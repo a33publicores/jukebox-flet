@@ -114,7 +114,7 @@ _ARTISTAS = {
         "tito el bambino", "randy nota loca", "jowell & randy", "jowell y randy", "nengo flow",
         "j alvarez", "tony lenta", "kevin roldan", "andy rivera", "aldo ranks", "musicologo y menes",
         "makano", "alex gargolas", "alexis y fido", "alexis & fido", "casa de leones", "cosculluela",
-        "natti natasha", "tony dize", "yomo", "jadiel", "nova y jory", "eloy", "dy",
+        "natti natasha", "tony dize", "yomo", "jadiel", "nova y jory", "eloy",
     ],
     "mexicana": [
         "los tigres del norte", "vicente fernandez", "christian nodal", "natanael cano",

@@ -169,7 +169,7 @@ class Pantalla:
                                saltar=self.ir_a, pos_mezcla=self._pos_mezcla,
                                volumen_de=self._volumen_de, pos_principal=self._pos_principal,
                                informar=self._informar, permitir=self._permitir_mezcla,
-                               ritmo_de=self._ritmo_de)
+                               ritmo_de=self._ritmo_de, activa=self._mezcla_activa)
         self._volumenes = {}  # video_id -> volumen parejo (lo mide el servidor)
         self._ritmos = {}     # video_id -> {"bpm", "fin"} (o None: no medido) para la mezcla
         self.tema = TemaApp(FONDO)  # tema de temporada (Navidad, Halloween...)
@@ -463,13 +463,23 @@ class Pantalla:
         """La mezcla tipo DJ hacia `ruta`: la decide el motor (panel, relleno, mismo género)."""
         return bool(self.motor is not None and self.motor.puede_mezclar(ruta))
 
+    def _mezcla_activa(self):
+        return bool(self.motor is not None and self.motor.mezcla_activa())
+
+    @staticmethod
+    def _id_de(ruta):
+        """Id de YouTube (11 caracteres) del nombre del archivo: sirve para ID.mp4, ID_720.mp4
+        y para direcciones de la nube con parámetros (?...)."""
+        try:
+            nombre = str(ruta).replace("\\", "/").split("?")[0].rsplit("/", 1)[-1]
+        except Exception:
+            return None
+        return nombre[:11] if len(nombre) >= 11 else None
+
     def _ritmo_de(self, ruta):
         """Ritmo medido por el servidor ({"bpm", "fin"}) o None. Si todavía no se preguntó, se
         pide en segundo plano (la mezcla se decide unos segundos después: para entonces ya está)."""
-        try:
-            vid = Path(str(ruta)).stem
-        except Exception:
-            return None
+        vid = self._id_de(ruta)
         if not vid or self.motor is None:
             return None
         if vid not in self._ritmos:

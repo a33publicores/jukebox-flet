@@ -1126,6 +1126,13 @@ class Motor:
             self._marcas.add(t)
             t.add_done_callback(self._marcas.discard)
 
+    def mezcla_activa(self):
+        """¿El bar prendió la mezcla tipo DJ en el panel? (barato: solo lee el control)"""
+        try:
+            return ((self.snap.control if self.snap else {}) or {}).get("mezcla") is True
+        except Exception:
+            return False
+
     def puede_mezclar(self, ruta):
         """¿Se puede hacer la mezcla tipo DJ hacia `ruta` (la siguiente ya lista)? Solo si el
         bar la prendió en el panel, suena relleno, la siguiente también es relleno (ningún

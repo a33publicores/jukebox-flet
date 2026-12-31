@@ -73,7 +73,8 @@ def _mismo(a, b):
 
 class Fundido:
     def __init__(self, video, mezcla=None, siguiente=None, saltar=None, pos_mezcla=None,
-                 volumen_de=None, pos_principal=None, informar=None, permitir=None, ritmo_de=None):
+                 volumen_de=None, pos_principal=None, informar=None, permitir=None, ritmo_de=None,
+                 activa=None):
         """`mezcla`: segundo video (escondido) para que suenen las dos a la vez. `siguiente()`:
         ruta del archivo de la canción que sigue (o None si no está lista). `saltar(seg)`:
         lleva el video principal a ese segundo. `pos_mezcla()`: en qué segundo va el escondido."""
@@ -89,6 +90,9 @@ class Fundido:
         self.permitir = permitir
         # ritmo_de(ruta) -> {"bpm", "fin"} medido por el servidor (o None si no se sabe)
         self.ritmo_de = ritmo_de
+        # activa() -> True si el bar prendió la mezcla en el panel. Apagada, este archivo hace
+        # exactamente lo de siempre (sin pedir el ritmo ni hacer cuentas cada segundo).
+        self.activa = activa
         # Volumen parejo: `volumen_de(video_id)` (async) -> cuánto bajar esa canción (1 = igual)
         self.volumen_de = volumen_de
         self.ganancia = 1.0
@@ -103,6 +107,12 @@ class Fundido:
         self._tarea = None
 
     # ------------------------------------------------------------ volumen
+    def _prendida(self):
+        try:
+            return bool(self.activa()) if self.activa is not None else False
+        except Exception:
+            return False
+
     def _forzar(self):
         """Volumen normal sí o sí (aunque crea que ya está): el principal en 100 y el escondido
         en 0. Se usa al terminar cada mezcla y en los seguros."""
@@ -324,6 +334,12 @@ class Fundido:
         """Empezó otra canción en el principal (`ruta`: su archivo)."""
         self.saliendo = False
         self._vuelta += 1
+        if not self.mezclando and not self.mezcla_sonando and not self._prendida():
+            # mezcla apagada en el bar: lo mismo que hasta hoy
+            self._cancelar()
+            self._parar_mezcla_luego()
+            self._poner(100)
+            return
         if self.mezclando and ruta and _mismo(ruta, self.mezclando):
             try:
                 self._cancelar()
@@ -360,6 +376,8 @@ class Fundido:
         (ver permitir); si no, no se toca el volumen y la canción cambia normal."""
         if pausado or dur < 40:
             return
+        if not self.saliendo and not self.mezcla_sonando and not self._prendida():
+            return  # mezcla apagada en el bar: no se hace nada (igual que hasta hoy)
         if self.saliendo and self.mezclando and self.siguiente and not _mismo(self.siguiente() or "", self.mezclando):
             # la siguiente cambió en plena mezcla (llegó un pedido): se corta y vuelve el volumen
             print("🎚️ Mezcla: la siguiente cambió; se corta la mezcla")
